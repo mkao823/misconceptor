@@ -6,26 +6,27 @@
 
 **Selected Track:** Option 2 — LLMs + AI Agent System (Evaluation-First)
 
-## Status (2026-11-22): no results yet
+## Status (2026-11-29): conditions 0 to 3 scored
 
-**There are no results of any kind.** The evaluation set
-(`annotation/pilot_sheet.csv`, 63 student answers) has no human labels, so
-nothing can be scored: `scripts/evaluate.py` reports "Gold labels are all
-empty" for every run.
+- **Labels.** All 63 answers on the evaluation sheet are labeled by one
+  rater. The labels are frozen in `annotation/gold_provisional.csv` and stay
+  provisional until a second rater has labeled a subset.
+- **Built.** All six ablation conditions, the retrieval corpus, the Critic
+  and its positive control, with 155 passing unit tests.
+- **Scored.** Conditions 0 to 3, on all 63 answers, with the local model
+  `gpt-oss:20b`:
 
-- Built: the taxonomy, the annotation schema and sheet, the experiment
-  harness, the metrics, and ablation conditions 0 (keyword baseline) and 1
-  (direct LLM).
-- Not in the committed code: conditions 2, 3, 4 and 4b, the Critic, and the
-  controls. Conditions 2 and 3 (with a retrieval corpus under `data/corpus/`)
-  and a terminal labeling tool (`scripts/annotate.py`) were being built on
-  2026-11-22 in uncommitted work. This README describes the committed code
-  and does not cover that work yet.
-- Conditions 0 and 1 have only been smoke-run to check the plumbing. Those
-  runs are unscored and are not results.
+| Condition | Macro-F1 | 95% bootstrap interval | Accuracy |
+|---|---|---|---|
+| 0 keyword baseline | 0.451 | 0.312 to 0.564 | 0.587 |
+| 1 direct LLM | 0.388 | 0.256 to 0.534 | 0.651 |
+| 2 + retrieval | 0.604 | 0.418 to 0.757 | 0.698 |
+| 3 + taxonomy and few-shot | 0.757 | 0.592 to 0.883 | 0.794 |
 
-The remaining order of work is in
-[docs/PROJECT_PROPOSAL.md](docs/PROJECT_PROPOSAL.md) (Timeline).
+- **Not yet run.** Conditions 4 and 4b on the full sheet. The Critic's first
+  prompt did not pass its positive control
+  (`results/pc_gpt-oss-20b_20261122-025526/summary.md`), so the mechanism
+  claim is still untested.
 
 ## Abstract
 
@@ -42,8 +43,8 @@ includes the taxonomy and few-shot examples.** We test this against an ablation
 ladder: a keyword baseline, a direct LLM, course-material RAG, single-pass
 taxonomy grounding, the critic loop, and a self-consistency baseline matched on
 token budget, so a win from extra compute is not mistaken for a win from the
-mechanism. Evaluation uses a small, human-annotated set that is still being
-built: 63 answers to seven questions from the Mohler ASAG dataset. (The
+mechanism. Evaluation uses a small, human-annotated set: 63 answers to seven
+questions from the Mohler ASAG dataset, labeled by one rater so far. (The
 dataset first proposed, JorGPT, turned out to have no recursion or Big-O
 questions.) Neither dataset carries misconception labels. The plan is to
 report macro-F1 with bootstrap confidence intervals, plus a human-rated
@@ -57,9 +58,10 @@ self-consistency baselines, is a possible and reportable outcome.
 - [docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md): internal research plan (mechanism, baselines, controls)
 - [docs/LITERATURE_SURVEY.md](docs/LITERATURE_SURVEY.md): literature survey (five areas), with a Verification line per entry
 - [docs/REVIEW_2026-10-18.md](docs/REVIEW_2026-10-18.md): project review (inventory, verified sources, gaps, order of work)
-- [docs/REPORT_DRAFT.md](docs/REPORT_DRAFT.md): skeleton of the final report; methods written, results empty
+- [docs/CRITIC_SPEC.md](docs/CRITIC_SPEC.md): specification of the Critic, condition 4, its control 4b and the positive control
+- [docs/REPORT_DRAFT.md](docs/REPORT_DRAFT.md): skeleton of the final report, written 2026-11-22; its result tables are not filled yet
 - [docs/AI_NOVELTY_AUDIT.md](docs/AI_NOVELTY_AUDIT.md): novelty & feasibility audit, with post-feedback addendum
-- [annotation/README.md](annotation/README.md) and [annotation/schema.md](annotation/schema.md): human annotation workflow and labeling rules (schema v0.2)
+- [annotation/README.md](annotation/README.md) and [annotation/schema.md](annotation/schema.md): human annotation workflow and labeling rules (schema v0.3)
 
 ## Repository Structure
 
@@ -70,26 +72,32 @@ data/
                         #   dataset_en.csv, dataset_es.csv      JorGPT
                         #   mohler/cleaned-oe-00001.parquet     Mohler ASAG
   processed/            # scope_report.md (tracked); derived CSV/JSONL/parquet (gitignored)
-  corpus/               # course notes for the condition 2 retrieval corpus (draft in progress, uncommitted)
+  corpus/               # retrieval corpus for conditions 2 to 4b: course notes and instructor answers, 102 chunks
 taxonomy/
-  recursion_bigO.yaml   # the label definitions: 28 items + 3 special labels (version 0.1)
+  recursion_bigO.yaml   # the label definitions: 28 items + 3 special labels (version 0.2)
 annotation/
   README.md             # human annotation workflow
-  schema.md             # labeling rules (v0.2)
-  pilot_sheet.csv       # the 63-row eval sheet; label columns still empty
+  schema.md             # labeling rules (v0.3)
+  pilot_sheet.csv       # the 63-row eval sheet, kept unlabeled; every condition reads it
+  my_pass.csv           # first rater's working copy, all 63 rows labeled
+  gold_provisional.csv  # frozen copy of those labels, used for scoring (one rater, provisional)
+  gold_provisional.json # what the frozen file is and when it was frozen
+  session_log.md        # one line per labeling session
   pilot_identity.json   # frozen SHA-256 fingerprints of the sheet's source cells
   progress.json         # initial progress snapshot (0 of 63 labeled)
 configs/
   models.yaml           # base model, providers, generation settings (no keys)
   datasets.yaml         # where the raw datasets live, for the pilot scripts
   scope_keywords.yaml   # keyword filter used in the feasibility pilot
-  prompts/              # versioned prompt templates; direct_v1.txt is condition 1
+  prompts/              # versioned prompt templates for conditions 1 to 4b and the Critic
+  controls/             # authored cases for the Critic's positive control
 src/
   config.py             # paths, YAML loading, API-key and model resolution
   llm.py                # OpenAI-compatible chat client with an on-disk response cache
   schema.py             # prediction record, closed label set, validators, citation check
-  baselines/            # keyword.py (condition 0), direct.py (condition 1); 2, 3, 4b not built
-  pipeline/             # condition 4, Critic-driven re-retrieval; not built
+  retrieval.py          # BM25 retrieval over data/corpus/
+  baselines/            # conditions 0, 1, 2, 3 and 4b
+  pipeline/             # condition 4: the Critic, the re-retrieval loop, the positive control
   eval/metrics.py       # macro-F1, bootstrap CI, paired bootstrap, McNemar, coverage, kappa
 scripts/
   inspect_jorgpt.py     # feasibility pilot: schema and samples of data/raw/
@@ -97,9 +105,12 @@ scripts/
   build_pilot_sheet.py  # rebuild annotation/pilot_sheet.csv from the Mohler parquet
   validate_taxonomy.py  # check the taxonomy file
   annotation_sheet.py   # validate human labels and report progress
-  run_condition.py      # run condition 0 or 1 -> results/<run_id>/
+  annotate.py           # label the sheet by hand in the terminal (writes a working copy only)
+  build_corpus.py       # chunk data/corpus/ into chunks.jsonl
+  run_condition.py      # run one condition (0, 1, 2, 3, 4 or 4b) -> results/<run_id>/
+  run_positive_control.py  # run the Critic's positive control
   evaluate.py           # score a run -> metrics.json, metrics.md
-tests/                  # unit tests for the schema, LLM cache, metrics, conditions 0 and 1, sheet validator
+tests/                  # unit tests: schema, LLM cache, metrics, retrieval, all six conditions, positive control, annotation tools
 results/
   <run_id>/             # one folder per run; run_id = <cond>_<model>_<YYYYMMDD-HHMMSS>
     manifest.json       #   condition, model, prompt hash, settings, git commit, tokens, cost
@@ -114,12 +125,13 @@ requirements.txt
 .env.example            # template for API-key variables; not needed for the local default model
 ```
 
-No run folders are committed so far.
+Committed run folders: one full run each for conditions 0 to 3, and one run
+of the Critic's positive control.
 
 ## Data
 
 `data/raw/` is gitignored and holds two datasets. Neither is needed to run
-conditions 0 and 1 or the evaluation, which read the tracked sheet
+any condition or the evaluation, which read the tracked sheet
 `annotation/pilot_sheet.csv`. The raw files are needed only to re-run the
 feasibility pilot (`scripts/inspect_jorgpt.py`, `scripts/filter_scope.py`) or
 to rebuild the sheet (`scripts/build_pilot_sheet.py`).
@@ -160,14 +172,19 @@ Ollama app):
 
 ```bash
 ollama pull gpt-oss:20b
-ollama serve
+OLLAMA_CONTEXT_LENGTH=16384 ollama serve
 ```
+
+The larger context matters: the prompts of conditions 2 and up do not fit
+Ollama's default 4,096-token window, and Ollama truncates long prompts
+without an error.
 
 Then:
 
 ```bash
 python scripts/run_condition.py --cond 1 --limit 5    # smoke test on the first 5 answers
 python scripts/run_condition.py --cond 1              # all 63 answers
+python scripts/run_condition.py --cond 3              # same for conditions 2, 3, 4 and 4b
 ```
 
 Each run prints its `run_id` and writes `results/<run_id>/`. Useful options:
@@ -179,21 +196,21 @@ If Ollama is not running, the script stops with a message saying so.
 Score a run, and optionally compare it with another:
 
 ```bash
-python scripts/evaluate.py --run <run_id>
-python scripts/evaluate.py --run <run_id> --compare <other_run_id>
+python scripts/evaluate.py --run <run_id> --gold annotation/gold_provisional.csv
+python scripts/evaluate.py --run <run_id> --gold annotation/gold_provisional.csv --compare <other_run_id>
 ```
 
-This writes `metrics.json` and `metrics.md` into the run folder. Until
-`primary_label` is filled in `annotation/pilot_sheet.csv`, it reports only the
-predicted label distribution and citation validity, and says that gold is
-empty.
+This writes `metrics.json` and `metrics.md` into the run folder. Without
+`--gold` it reads the unlabeled sheet `annotation/pilot_sheet.csv`, says that
+gold is empty, and reports only the predicted label distribution and citation
+validity.
 
 Other entry points:
 
 ```bash
 python scripts/validate_taxonomy.py          # check the taxonomy file
-python scripts/annotation_sheet.py           # validate the (partially) labeled sheet
-python scripts/annotation_sheet.py --report  # JSON progress and label counts
+python scripts/annotation_sheet.py annotation/gold_provisional.csv   # validate the labeled sheet
+python scripts/annotation_sheet.py --report annotation/gold_provisional.csv   # JSON progress and label counts
 ```
 
 The Makefile wraps the same commands: `make test`,
