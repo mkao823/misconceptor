@@ -150,3 +150,136 @@ Critic's judgement on constructed cases. It says nothing about the claim.
   tie-break order, and taking T3 from the condition 4 run's own first pass.
 - Positive control: 16 cases; forcing replaces the lowest-ranked chunks; one
   Critic call per arm.
+
+## 9. Critic template version 2 (2026-12-01)
+
+Sections 1 to 8 are unchanged. This section was written before `critic_v2`
+produced any output.
+
+**Why.** With `critic_v1` the positive control never triggered: 0 of 21 judged
+arms in run `pc_gpt-oss-20b_20261122-025526`. In two dependent cases,
+withholding the supporting chunk changed the draft label and the Critic still
+returned `sufficient: true`. Three features of the v1 prompt push that way. It
+names "sufficient" as the default ("in every other situation the material IS
+sufficient"). Four of its five instructions say when not to ask. And
+`sufficient` is the first field of the reply, so the verdict is given before
+anything about the draft has been written down. Output length was not the
+cause: 2 of the 21 Critic calls reached the output-token limit.
+
+**What changed.** The definition of "insufficient" in section 3 is the same.
+`critic_v2` changes how the Critic is asked to apply it.
+
+1. Four steps in place of one judgement: name the fact about the course that
+   the draft depends on and the label that would be right otherwise; check
+   whether course material is needed at all (the three exemptions of section
+   3: the answer matches the reference answer, the answer is too vague, or
+   general knowledge settles it); look for a sentence in the shown material
+   that states the fact; give the verdict that follows. The material is
+   sufficient only if such a sentence can be copied.
+2. Four fields come before the verdict in the reply: `deciding_question`,
+   `alternative_label`, `stated_in`, `quote`. They are logged under
+   `analysis` and have no effect: the loop still reads `sufficient` and
+   `query` only, and no code checks the quote.
+3. Nothing else changes: the same inputs, model, temperature, output-token
+   limit, loop, re-query and stop rules. `critic_v1` stays the default
+   template; runs that use v2 pass `--critic-prompt critic_v2` and record its
+   SHA-256.
+
+**How it was developed.** Only on the authored control cases, with this split,
+fixed before any v2 output existed: the first four pairs of
+`critic_positive_control_v1.yaml` (pc01 to pc04, `--limit-pairs 4`) are the
+development set, and the last four (pc05 to pc08) are held out. The two sets
+share no exam question. The prompt holds no example and no text from a
+control case or an eval row. No eval row is run with v2 until v2 is frozen. At
+most three drafts of v2 may be tried on the development pairs; every draft and
+its result is listed below.
+
+**Which draft is frozen (added after draft 2 was run, before draft 3 was run).**
+The draft with the largest value of withheld triggers minus present triggers
+minus natural triggers on the development pairs becomes `critic_v2`. On a tie
+the later draft is taken. The other drafts are kept beside it as `critic_v2_dev<n>.txt`.
+
+**Pass rule, set before the runs.** v2 passes the control if, on the held-out
+pairs, it triggers on at least 2 of the 4 withheld arms and on more withheld
+arms than present arms and than natural arms. All 24 arms are reported either
+way.
+
+**One revision.** v2 is the only revision of the prompt. If it fails the
+control, that is reported, and the trigger is not changed again without a
+recorded decision.
+
+### Development record (2026-12-01)
+
+Three drafts were tried on the development pairs pc01 to pc04, 12 arms each.
+"Score" is withheld minus present minus natural triggers.
+
+| Draft | File now | SHA-256 (first 12) | Run | Withheld | Present | Natural | Score |
+|---|---|---|---|---|---|---|---|
+| 1 | `critic_v2_dev1.txt` | `4e3234e93565` | `pc_gpt-oss-20b_v2dev1_20261201-180656` | 0 of 4 | 0 of 4 | 0 of 4 | +0 |
+| 2 | `critic_v2.txt` | `007eb1db2274` | `pc_gpt-oss-20b_v2dev2_20261201-181230` | 1 of 4 | 0 of 4 | 0 of 4 | +1 |
+| 3 | `critic_v2_dev3.txt` | `a1bff0ed096d` | `pc_gpt-oss-20b_v2dev3_20261201-181801` | 1 of 4 | 2 of 4 | 0 of 4 | -1 |
+
+- Draft 1 is the four-step prompt described above. The Critic named a
+  sensible deciding question in most arms but then accepted a quote that did
+  not answer it.
+- Draft 2 adds the field `quote_answers` ("yes", "no" or "does not say": what
+  the copied sentence alone answers), asks for a deciding question that names
+  the student's specific deviation, and adds a fourth exemption: how complete
+  an answer must be is a grading rule that no excerpt can settle. Its one
+  trigger came from a deciding question that confused the exam question with
+  another question quoted in an excerpt.
+- Draft 3 adds that the copied sentence must mention the student's own number,
+  condition, term or claim, and a reminder about which question is being
+  graded. It triggered on pc03d withheld for the intended reason and
+  recovered the withheld chunk, but it also triggered in two present arms.
+
+**Frozen.** By the rule above, draft 2 is `critic_v2`. Its text was not
+changed after the development runs.
+
+Two development cases turned out weaker than intended. In pc02d the fact is
+also stated in `rec.iteration-differences`, which is not among the withheld
+chunks. In pc04d the reference answer in the prompt already says "1 (or 2)".
+In both, a verdict of "sufficient" in the withheld arm is defensible.
+
+### Control result (2026-12-01)
+
+Both templates were run on all 24 arms with the same first-pass drafts
+(taxonomy 0.2, the same cache entries). No arm failed in either run.
+
+| Critic | Run | Withheld | Present | Natural |
+|---|---|---|---|---|
+| `critic_v1`, all 8 pairs | `pc_gpt-oss-20b_20261201-175648` | 0 of 8 | 0 of 8 | 0 of 8 |
+| `critic_v2`, all 8 pairs | `pc_gpt-oss-20b_20261201-182357` | 2 of 8 | 0 of 8 | 1 of 8 |
+| `critic_v2`, development pairs | `pc_gpt-oss-20b_20261201-182357` | 1 of 4 | 0 of 4 | 0 of 4 |
+| `critic_v2`, held-out pairs | `pc_gpt-oss-20b_20261201-182357` | 1 of 4 | 0 of 4 | 1 of 4 |
+
+**`critic_v2` does not pass the rule set above.** On the held-out pairs it
+triggered on 1 of 4 withheld arms, where the rule asks for at least 2, and on
+as many natural arms as withheld ones.
+
+What it does show, over all 8 pairs: v2 triggers where v1 never did, it
+triggered in no present arm, and in both withheld arms that triggered the
+re-query brought back a withheld chunk (2 of 2).
+
+- pc08d, held out, is the intended behaviour: with the chunk withheld the
+  Critic asked whether the course counts splitting a program into functions
+  and classes as divide and conquer, and its query retrieved
+  `rec.divide-and-conquer`; with the chunk present it quoted the sentence
+  that settles the question and did not trigger.
+- pc08i, held out, is a false trigger on a vague answer: the Critic asked
+  whether the course requires the three steps to be named, which is the
+  completeness question the prompt tells it not to look up.
+- In pc05d the draft was `BOsearchLinearScan` in both arms, so the supporting
+  chunk did not change the diagnosis even when shown, and the Critic judged
+  the material sufficient both times.
+- In the six withheld arms that did not trigger, the Critic copied a sentence
+  from another chunk or from the reference answer and judged that it settled
+  the question. For pc04d and pc07d the reference answer or a remaining chunk
+  does speak to the fact, so the withholding removed less than the control
+  intended. For pc01d, pc03d, pc05d and pc06d the copied sentence gives the
+  expected answer and does not address the student's version, which is the
+  error draft 3 was written to remove.
+
+Condition 4 is run with `critic_v2` as frozen. The control's verdict stands
+next to any condition 4 result: the Critic engages, but it does not separate
+withheld from non-dependent cases well enough to pass.

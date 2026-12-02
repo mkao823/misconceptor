@@ -1,18 +1,21 @@
-# Misconceptor: Final Report (draft skeleton)
+# Misconceptor: Final Report (draft, provisional results)
 
 **Diagnosing specific recursion and Big-O misconceptions in open-ended CS exam
 answers.** Michael Kao. CMPE 258, Fall 2026, Option 2 (LLMs + AI Agent System,
 evaluation-first).
 
-> **Status, 2026-11-22. This is a skeleton, not a report. There are no
-> results.** The 63-row evaluation sheet has no human labels, so no condition
-> has been scored. This draft describes the committed code (commit 944463f):
-> conditions 0 and 1 are built; conditions 2, 3, 4 and 4b, the Critic and the
-> controls are not. Conditions 2 and 3, a retrieval corpus and a terminal
-> labeling tool were being built in uncommitted work on the same day. That
-> work is named where it matters and is not described. The method
-> sections below are written in full and describe what is built as built and
-> what is planned as planned. Section 10 holds empty tables only.
+> **Status, 2026-12-01. Draft with provisional results.** All 63 answers are
+> labeled by one rater and frozen as provisional gold. All six conditions have
+> been run once on all 63 rows and scored. Section 10 holds the tables and a
+> short reading. The Critic prompt was revised once (`critic_v2`); it now
+> engages, but it did not pass its positive control (section 10.9).
+>
+> **Sections that lag the code.** Sections 7.3 to 7.6 and 9 were written on
+> 2026-11-22, before the retrieval corpus, conditions 2 to 4b and the controls
+> were committed, and still read as plans. Each now starts with a dated note
+> on what was built. The other method sections have not been re-read against
+> the code since that date. For conditions 2 to 4b the code and
+> [CRITIC_SPEC.md](CRITIC_SPEC.md) are the reference.
 
 How to read this draft:
 
@@ -26,7 +29,8 @@ How to read this draft:
   cited.
 - Every number comes from a file in this repository; the file is named.
 - This skeleton was drafted by Claude (Anthropic) on 2026-11-22 from the
-  repository's files, at Michael's request. TODO(R1): record that in
+  repository's files, at Michael's request, and section 10 was filled the same
+  way on 2026-12-01. TODO(R1): record that in
   [AI_NOVELTY_AUDIT.md](AI_NOVELTY_AUDIT.md) if the course requires it, and
   rewrite the prose in your own words before submission.
 
@@ -351,8 +355,9 @@ The items the Mohler questions ask about most directly are the four Big-O
 items, on three of the seven questions, and those are the provisional ones.
 Among the recursion items the schema expects a direct match only narrowly:
 `BCwrite` on E05.Q04 and, weakly, `InfiniteExecution` on E03.Q06. Which items
-receive gold labels is an empirical question that the annotation answers:
-TBD (TODO(R13): after annotation, list the ids with zero gold labels).
+receive gold labels is an empirical question, and the annotation has answered
+it for this sheet: none of the 24 recursion items has a gold row, and the four
+Big-O items have 8, 5, 3 and 2 (section 10.1).
 
 ### 4.4 Consequences for scoring
 
@@ -532,8 +537,9 @@ re-checked under the new rule.
 **The pilot's decision.** The progress report counts primary `other_error`
 labels among the 43 low scorers. If more than half, that is at least 22 of 43,
 are `other_error`, Mohler alone cannot support the evaluation and a supplement
-is required. TODO(R17): report the count and the decision; choose the
-supplement if one is required.
+is required. Result: 14 of the 43 low scorers are `other_error`, a share of
+0.326, so the threshold is not exceeded and no supplement is required
+(section 10.1).
 
 **Raters.** There is one rater so far, the project's author, and first-rater
 labels are not gold. A second rater is planned and not recruited (schema
@@ -562,8 +568,10 @@ every score in section 10 as measured against single-rater labels.
 ## 7. Conditions
 
 Every condition runs on the same 63-row sheet and, for conditions 1 to 4b,
-the same base model. Conditions 0 and 1 are built. The rest are planned, and
-their descriptions below are design intentions, not descriptions of code.
+the same base model. Update, 2026-12-01: all six conditions are built and have
+been run (section 10). Sections 7.0 to 7.2 describe the code. Sections 7.3 to
+7.6 were written before the code and still read as plans; each starts with a
+note on what was built.
 
 ### 7.0 Shared harness (built)
 
@@ -625,7 +633,15 @@ names.
 Prompt templates are versioned files that are not edited once a run has used
 them, and the manifest records the template's name and SHA-256.
 
-### 7.3 Condition 2: course-material retrieval (planned)
+### 7.3 Condition 2: course-material retrieval (built; the text below predates the code)
+
+Update, 2026-12-01. Built in `src/retrieval.py` and `src/baselines/rag.py`,
+prompt `rag_v1`. As run: BM25 (k1 1.5, b 0.75) over 102 chunks from three
+files in `data/corpus/`, of which 81 are instructor answers and 21 are chunks
+of course notes; k = 4; the query is the question plus the student answer;
+the row's own instructor-answer chunk is withheld. Each run's manifest
+records these settings. TODO(R23) remains: rewrite this section from the
+code.
 
 Condition 1 plus static top-k retrieval of course material relevant to the
 question, in a single pass. Not in the committed code. The review (section
@@ -646,7 +662,12 @@ questions in view. TODO(R23): finish and commit the corpus and the retrieval
 code; then describe the chunking, the retrieval method, k and the query here,
 from the code.
 
-### 7.4 Condition 3: taxonomy and few-shot grounding (planned)
+### 7.4 Condition 3: taxonomy and few-shot grounding (built; the text below predates the code)
+
+Update, 2026-12-01. Built in `src/baselines/taxonomy_fewshot.py`, prompt
+`taxonomy_fewshot_v1`. The prompt holds the text of all 28 items and the
+eight authored examples in `configs/prompts/fewshot_v1.yaml`. TODO(R24)
+remains.
 
 Condition 2 plus the taxonomy items' descriptions and a few labeled examples
 in the prompt, still in a single pass. Not in the committed code. This is the
@@ -663,7 +684,12 @@ claim before relying on them. Authored examples are not real student answers,
 and that belongs in section 11 once they are adopted. TODO(R25): decide
 whether the prompt holds all 28 items or only the items observable in recall.
 
-### 7.5 Condition 4: Critic-driven re-retrieval (planned)
+### 7.5 Condition 4: Critic-driven re-retrieval (built; the text below predates the code)
+
+Update, 2026-12-01. Specified in [CRITIC_SPEC.md](CRITIC_SPEC.md) and built
+in `src/pipeline/`. As run for section 10: Critic template `critic_v2`, at
+most 2 refinement rounds, re-query k = 4. TODO(R26) remains: copy the
+adopted specification here.
 
 Condition 3 plus a Critic that judges whether the retrieved evidence is
 sufficient for a diagnosis and, when it is not, triggers another retrieval
@@ -677,7 +703,11 @@ been adopted. The Critic uses the same base model as every other condition.
 TODO(R26): write the Critic specification before writing code, and copy the
 adopted version here.
 
-### 7.6 Condition 4b: compute-matched self-consistency (planned)
+### 7.6 Condition 4b: compute-matched self-consistency (built; the text below predates the code)
+
+Update, 2026-12-01. Built in `src/baselines/self_consistency.py`. As run:
+N = 3 samples at temperature 0.7, plurality vote, ties to the label with the
+higher mean confidence (CRITIC_SPEC.md, section 7).
 
 Condition 3's prompt sampled several times, with a majority vote over the
 labels, at a total token budget matched to condition 4. Not built.
@@ -767,19 +797,19 @@ condition 4 with 4b.
 
 ## 9. Controls
 
-**Compute-matched control (planned).** Condition 4 makes more calls and uses
+**Compute-matched control (run; section 10.7).** Condition 4 makes more calls and uses
 more tokens than condition 3. Condition 4b spends a matched budget on
 sampling condition 3's prompt. If 4b matches 4, the gain comes from compute,
 not from the Critic.
 
-**Positive control for the Critic (planned).** End-to-end accuracy on a set
+**Positive control for the Critic (run; section 10.9).** End-to-end accuracy on a set
 this small cannot show whether the Critic's judgment works. The direct test is
 a small set of cases in which the supporting chunk is deliberately withheld
 from the first retrieval, so the first-pass evidence is known to be
 insufficient, paired with cases in which it is present. The Critic should
 trigger a second retrieval on the first kind and not on the second.
-TODO(R31): build these cases once the corpus is chunked and indexed; fix
-their number.
+Built: 16 authored cases, 8 dependent and 8 not, run in 24 arms
+(`configs/controls/critic_positive_control_v1.yaml`).
 
 **Paraphrase check for shortcut learning (planned).** A model can match
 surface words from the taxonomy descriptions without reasoning about the
@@ -799,133 +829,292 @@ run id and are never reported.
 
 ## 10. Results
 
-**No results exist.** Every cell below is TBD. The tables mirror the fields
-that `scripts/evaluate.py` (as committed in 944463f) writes to `metrics.json`;
-field paths are given in
-the column heads. TODO(R33): fill every table from the run folders, and name
-the `run_id` of each run used.
+**Provisional.** Every score below is measured against labels from one rater
+(`annotation/gold_provisional.csv`, schema 0.3, taxonomy 0.2), frozen before any
+model output was scored. There is no agreement figure yet. The tables are
+filled from each run's `metrics.json` and `manifest.json`; field paths are in
+the column heads. One run per condition, model `gpt-oss:20b`, all 63 rows.
+
+| Condition | `run_id` |
+|---|---|
+| 0 keyword | `0_keyword_20261122-042257` |
+| 1 direct LLM | `1_gpt-oss-20b_20261122-042535` |
+| 2 + retrieval | `2_gpt-oss-20b_20261122-044046` |
+| 3 + taxonomy, few-shot | `3_gpt-oss-20b_20261122-045620` |
+| 4 + Critic (`critic_v2`) | `4_gpt-oss-20b_20261201-182939` |
+| 4b self-consistency | `4b_gpt-oss-20b_20261201-190556` |
 
 ### 10.1 Gold labels (`gold.*`)
 
 | `gold.n_rows` | `gold.n_labeled` | `gold.n_unlabeled` | `gold.invalid_gold_labels` (count) | `gold.citation_validity.rate` (`n_valid` / `n_with_spans`) |
 |---|---|---|---|---|
-| TBD | TBD | TBD | TBD | TBD |
+| 63 | 63 | 0 | 0 | 1.000 (22 / 22) |
 
 Gold label distribution, from the annotation progress report
-(`scripts/annotation_sheet.py --report`, `primary_counts`):
+(`scripts/annotation_sheet.py --report annotation/gold_provisional.csv`,
+`primary_counts`):
 
 | Label | Gold rows |
 |---|---|
-| (one row per label with at least one gold row) | TBD |
+| `none` | 26 |
+| `other_error` | 14 |
+| `insufficient_evidence` | 5 |
+| `BObestWorstSwapped` | 2 |
+| `BObestCaseSmallestInput` | 5 |
+| `BOsearchLinearScan` | 8 |
+| `BOsearchVsSort` | 3 |
+
+The other 24 labels, which are all 24 recursion items, have no gold row.
+Every taxonomy-level score below is therefore a score on the four provisional
+Big-O items.
 
 Pilot decision (`low_scorers.*` in the same report):
 
 | `low_scorers.completed` | `low_scorers.other_error` | `low_scorers.other_error_share_all_43` | `low_scorers.decision` |
 |---|---|---|---|
-| TBD | TBD | TBD | TBD |
+| 43 | 14 | 0.326 | threshold not exceeded |
 
 ### 10.2 Scores per condition (`scores.*`)
 
-| Condition | `run_id` | `n_scored` | `n_missing_predictions` | `macro_f1` | `macro_f1_ci.lower` | `macro_f1_ci.upper` | `macro_f1_excluding_abstain` | `four_way.macro_f1` | `accuracy` |
-|---|---|---|---|---|---|---|---|---|---|
-| 0 keyword | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 1 direct LLM | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 2 + retrieval | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 3 + taxonomy, few-shot | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 4 + Critic | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 4b self-consistency | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
+| Condition | `n_scored` | `n_missing_predictions` | `macro_f1` | `macro_f1_ci.lower` | `macro_f1_ci.upper` | `macro_f1_excluding_abstain` | `four_way.macro_f1` | `accuracy` |
+|---|---|---|---|---|---|---|---|---|
+| 0 keyword | 63 | 0 | 0.451 | 0.312 | 0.564 | 0.527 | 0.362 | 0.587 |
+| 1 direct LLM | 63 | 0 | 0.388 | 0.256 | 0.534 | 0.398 | 0.575 | 0.651 |
+| 2 + retrieval | 63 | 0 | 0.604 | 0.418 | 0.757 | 0.610 | 0.659 | 0.698 |
+| 3 + taxonomy, few-shot | 63 | 1 | 0.757 | 0.592 | 0.883 | 0.828 | 0.703 | 0.794 |
+| 4 + Critic (`critic_v2`) | 63 | 1 | 0.763 | 0.599 | 0.891 | 0.835 | 0.713 | 0.810 |
+| 4b self-consistency | 63 | 0 | 0.812 | 0.648 | 0.914 | 0.892 | 0.749 | 0.857 |
 
-Bootstrap settings used (`scores.macro_f1_ci.n_resamples`, `.seed`, `.alpha`,
-`.n_rows`): TBD. Labels averaged (`scores.labels_in_gold`): TBD.
+Bootstrap settings (`scores.macro_f1_ci`): 2000 resamples, seed 0, alpha 0.05, 63 rows.
+Labels averaged (`scores.labels_in_gold`): `none`, `other_error`, `insufficient_evidence`, `BObestWorstSwapped`, `BObestCaseSmallestInput`, `BOsearchLinearScan`, `BOsearchVsSort`.
+Missing predictions are scored as wrong: condition 3: E05.Q04.A25; condition 4: E05.Q04.A25.
+The row's first-pass output was empty because the output-token limit was reached.
 
 ### 10.3 Abstention and citation validity
 
-| Condition | `scores.coverage` | `scores.covered_accuracy` | `scores.abstention.n_abstained` | `scores.abstention.n_gold_abstain` | `predictions.n` | `predictions.n_errors` | `predictions.citation_validity.rate` (`n_valid` / `n_with_student_spans`) | `predictions.citation_validity.rate_all` |
-|---|---|---|---|---|---|---|---|---|
-| 0 keyword | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 1 direct LLM | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 2 + retrieval | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 3 + taxonomy, few-shot | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 4 + Critic | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 4b self-consistency | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
+| Condition | `scores.coverage` | `scores.covered_accuracy` | `scores.abstention.n_abstained` | `scores.abstention.n_gold_abstain` | `predictions.n` | `predictions.n_errors` | `predictions.citation_validity.rate` (`n_valid` / `n_with_student_spans`) | `.retrieved.rate` (`n_valid` / `n_with_spans`) | `.taxonomy.rate` (`n_valid` / `n_with_spans`) |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 keyword | 1.000 | 0.587 | 0 | 5 | 63 | 0 | 1.000 (22 / 22) | none cited | none cited |
+| 1 direct LLM | 0.984 | 0.645 | 1 | 5 | 63 | 0 | 1.000 (46 / 46) | none cited | none cited |
+| 2 + retrieval | 0.968 | 0.689 | 2 | 5 | 63 | 0 | 0.982 (56 / 57) | 0.973 (36 / 37) | none cited |
+| 3 + taxonomy, few-shot | 0.984 | 0.790 | 1 | 5 | 62 | 1 | 1.000 (40 / 40) | 0.912 (31 / 34) | 0.963 (26 / 27) |
+| 4 + Critic (`critic_v2`) | 0.984 | 0.806 | 1 | 5 | 62 | 1 | 1.000 (39 / 39) | 0.848 (28 / 33) | 0.960 (24 / 25) |
+| 4b self-consistency | 0.984 | 0.855 | 1 | 5 | 63 | 0 | 0.974 (37 / 38) | 0.677 (21 / 31) | 0.909 (20 / 22) |
 
-### 10.4 Per-class scores (`scores.per_class`), one table per condition
+Citation validity checks that a quoted span is verbatim in its source. It does
+not check that the span supports the label (section 8.5, not done).
 
-| Label (from `scores.labels_in_gold`) | `precision` | `recall` | `f1` | `support` | `predicted` |
-|---|---|---|---|---|---|
-| (one row per label with at least one gold row) | TBD | TBD | TBD | TBD | TBD |
+### 10.4 Per-class scores (`scores.per_class`)
 
-### 10.5 Confusion matrix (`scores.confusion`), one per condition
+F1 per label and condition:
 
-Rows are gold, columns are predicted, labels in the order of
-`scores.confusion.labels`.
+| Label | `support` | 0 | 1 | 2 | 3 | 4 | 4b |
+|---|---|---|---|---|---|---|---|
+| `none` | 26 | 0.746 | 0.902 | 0.857 | 0.898 | 0.920 | 0.962 |
+| `other_error` | 14 | 0.000 | 0.605 | 0.585 | 0.722 | 0.743 | 0.788 |
+| `insufficient_evidence` | 5 | 0.000 | 0.333 | 0.571 | 0.333 | 0.333 | 0.333 |
+| `BObestWorstSwapped` | 2 | 0.500 | 0.000 | 0.000 | 0.800 | 0.800 | 1.000 |
+| `BObestCaseSmallestInput` | 5 | 0.889 | 0.333 | 0.750 | 0.889 | 0.889 | 1.000 |
+| `BOsearchLinearScan` | 8 | 0.625 | 0.545 | 0.667 | 0.857 | 0.857 | 0.800 |
+| `BOsearchVsSort` | 3 | 0.400 | 0.000 | 0.800 | 0.800 | 0.800 | 0.800 |
 
-| gold \ predicted | (label 1) | (label 2) | ... |
-|---|---|---|---|
-| (label 1) | TBD | TBD | TBD |
-| (label 2) | TBD | TBD | TBD |
-| ... | TBD | TBD | TBD |
-
-### 10.6 Predicted label distribution (`predictions.label_distribution`)
+Precision / recall, with the number of rows predicted as the label in brackets:
 
 | Label | 0 | 1 | 2 | 3 | 4 | 4b |
 |---|---|---|---|---|---|---|
-| (one row per predicted label) | TBD | TBD | TBD | TBD | TBD | TBD |
+| `none` | 0.61 / 0.96 (41) | 0.92 / 0.88 (25) | 0.91 / 0.81 (23) | 0.96 / 0.85 (23) | 0.96 / 0.88 (24) | 0.96 / 0.96 (26) |
+| `other_error` | 0.00 / 0.00 (0) | 0.45 / 0.93 (29) | 0.44 / 0.86 (27) | 0.59 / 0.93 (22) | 0.62 / 0.93 (21) | 0.68 / 0.93 (19) |
+| `insufficient_evidence` | 0.00 / 0.00 (0) | 1.00 / 0.20 (1) | 1.00 / 0.40 (2) | 1.00 / 0.20 (1) | 1.00 / 0.20 (1) | 1.00 / 0.20 (1) |
+| `BObestWorstSwapped` | 0.50 / 0.50 (2) | 0.00 / 0.00 (0) | 0.00 / 0.00 (0) | 0.67 / 1.00 (3) | 0.67 / 1.00 (3) | 1.00 / 1.00 (2) |
+| `BObestCaseSmallestInput` | 1.00 / 0.80 (4) | 1.00 / 0.20 (1) | 1.00 / 0.60 (3) | 1.00 / 0.80 (4) | 1.00 / 0.80 (4) | 1.00 / 1.00 (5) |
+| `BOsearchLinearScan` | 0.62 / 0.62 (8) | 1.00 / 0.38 (3) | 1.00 / 0.50 (4) | 1.00 / 0.75 (6) | 1.00 / 0.75 (6) | 0.86 / 0.75 (7) |
+| `BOsearchVsSort` | 0.29 / 0.67 (7) | 0.00 / 0.00 (0) | 1.00 / 0.67 (2) | 1.00 / 0.67 (2) | 1.00 / 0.67 (2) | 1.00 / 0.67 (2) |
 
-### 10.7 Paired comparisons (`comparison.*`, from `--compare`)
+### 10.5 Confusion matrix (`scores.confusion`), one per condition
 
-"This" is the run passed to `--run`; "other" is the run passed to `--compare`.
+Rows are gold, columns are predicted. Columns with no prediction are left out.
+`__missing__` is a row with no valid prediction.
 
-| This minus other | `macro_f1_this` | `macro_f1_other` | `paired_bootstrap_this_minus_other.diff` | `.lower` | `.upper` | `.p_value` | `mcnemar.b` | `mcnemar.c` | `mcnemar.p_value` |
-|---|---|---|---|---|---|---|---|---|---|
-| 4 minus 3 | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 4 minus 4b | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
+Condition 0:
 
-TODO(R34): decide whether to report the other rungs of the ladder (1 minus 0,
-2 minus 1, 3 minus 2) as well.
+| gold \ predicted | `none` | `BObestWorstSwapped` | `BObestCaseSmallestInput` | `BOsearchLinearScan` | `BOsearchVsSort` | `MMstep` |
+|---|---|---|---|---|---|---|
+| `none` | 25 | 0 | 0 | 1 | 0 | 0 |
+| `other_error` | 8 | 1 | 0 | 0 | 5 | 0 |
+| `insufficient_evidence` | 4 | 0 | 0 | 0 | 0 | 1 |
+| `BObestWorstSwapped` | 0 | 1 | 0 | 1 | 0 | 0 |
+| `BObestCaseSmallestInput` | 1 | 0 | 4 | 0 | 0 | 0 |
+| `BOsearchLinearScan` | 3 | 0 | 0 | 5 | 0 | 0 |
+| `BOsearchVsSort` | 0 | 0 | 0 | 1 | 2 | 0 |
 
-### 10.8 Cost per condition (from each run's `manifest.json`, written by `scripts/run_condition.py`)
+Condition 1:
 
-| Condition | `n_predictions` | `calls.uncached` | `calls.cached` | `tokens.prompt_tokens` | `tokens.completion_tokens` | `tokens.total_tokens` | `cost.usd` | `wall_seconds` |
+| gold \ predicted | `none` | `other_error` | `insufficient_evidence` | `BObestCaseSmallestInput` | `BOsearchLinearScan` | `BCwrite` | `MMstep` |
+|---|---|---|---|---|---|---|---|
+| `none` | 23 | 2 | 0 | 0 | 0 | 1 | 0 |
+| `other_error` | 0 | 13 | 0 | 0 | 0 | 1 | 0 |
+| `insufficient_evidence` | 2 | 2 | 1 | 0 | 0 | 0 | 0 |
+| `BObestWorstSwapped` | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| `BObestCaseSmallestInput` | 0 | 4 | 0 | 1 | 0 | 0 | 0 |
+| `BOsearchLinearScan` | 0 | 3 | 0 | 0 | 3 | 0 | 2 |
+| `BOsearchVsSort` | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+
+Condition 2:
+
+| gold \ predicted | `none` | `other_error` | `insufficient_evidence` | `BObestCaseSmallestInput` | `BOsearchLinearScan` | `BOsearchVsSort` | `BCwrite` | `BaseCaseNotNeeded` |
 |---|---|---|---|---|---|---|---|---|
-| 0 keyword | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 1 direct LLM | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 2 + retrieval | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 3 + taxonomy, few-shot | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 4 + Critic | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| 4b self-consistency | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
+| `none` | 21 | 4 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `other_error` | 1 | 12 | 0 | 0 | 0 | 0 | 1 | 0 |
+| `insufficient_evidence` | 1 | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
+| `BObestWorstSwapped` | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `BObestCaseSmallestInput` | 0 | 2 | 0 | 3 | 0 | 0 | 0 | 0 |
+| `BOsearchLinearScan` | 0 | 4 | 0 | 0 | 4 | 0 | 0 | 0 |
+| `BOsearchVsSort` | 0 | 1 | 0 | 0 | 0 | 2 | 0 | 0 |
 
-### 10.9 Tables with no script behind them yet
+Condition 3:
 
-No code writes the fields for these three tables. Their columns follow the
-written plans (schema section 7; sections 8.5 and 9 above) and may change when
-the code exists. TODO(R35): implement the scripts, then fix the columns.
+| gold \ predicted | `none` | `other_error` | `insufficient_evidence` | `BObestWorstSwapped` | `BObestCaseSmallestInput` | `BOsearchLinearScan` | `BOsearchVsSort` | `BCwrite` | `__missing__` |
+|---|---|---|---|---|---|---|---|---|---|
+| `none` | 22 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `other_error` | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| `insufficient_evidence` | 1 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `BObestWorstSwapped` | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| `BObestCaseSmallestInput` | 0 | 0 | 0 | 1 | 4 | 0 | 0 | 0 | 0 |
+| `BOsearchLinearScan` | 0 | 2 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
+| `BOsearchVsSort` | 0 | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 
-Inter-annotator agreement:
+Condition 4:
 
-| Rows doubly labeled | Kappa, full label set | Kappa, four-way collapse | Raw agreement | Evidence-span overlap |
-|---|---|---|---|---|
-| TBD | TBD | TBD | TBD | TBD |
+| gold \ predicted | `none` | `other_error` | `insufficient_evidence` | `BObestWorstSwapped` | `BObestCaseSmallestInput` | `BOsearchLinearScan` | `BOsearchVsSort` | `BCwrite` | `__missing__` |
+|---|---|---|---|---|---|---|---|---|---|
+| `none` | 23 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `other_error` | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| `insufficient_evidence` | 1 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `BObestWorstSwapped` | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| `BObestCaseSmallestInput` | 0 | 0 | 0 | 1 | 4 | 0 | 0 | 0 | 0 |
+| `BOsearchLinearScan` | 0 | 2 | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
+| `BOsearchVsSort` | 0 | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 
-Grounding support (human ratings):
+Condition 4b:
 
-| Condition | Evidence items rated | Supports | Partially supports | Unrelated |
-|---|---|---|---|---|
-| (one row per condition rated) | TBD | TBD | TBD | TBD |
+| gold \ predicted | `none` | `other_error` | `insufficient_evidence` | `BObestWorstSwapped` | `BObestCaseSmallestInput` | `BOsearchLinearScan` | `BOsearchVsSort` | `BCwrite` |
+|---|---|---|---|---|---|---|---|---|
+| `none` | 25 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `other_error` | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `insufficient_evidence` | 1 | 3 | 1 | 0 | 0 | 0 | 0 | 0 |
+| `BObestWorstSwapped` | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
+| `BObestCaseSmallestInput` | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
+| `BOsearchLinearScan` | 0 | 2 | 0 | 0 | 0 | 6 | 0 | 0 |
+| `BOsearchVsSort` | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 0 |
 
-Controls:
+### 10.6 Predicted label distribution (`predictions.label_distribution`)
 
-| Control | Cases | Measure | Value |
+| Label | gold | 0 | 1 | 2 | 3 | 4 | 4b |
+|---|---|---|---|---|---|---|---|
+| `none` | 26 | 41 | 25 | 23 | 23 | 24 | 26 |
+| `other_error` | 14 | 0 | 29 | 27 | 22 | 21 | 19 |
+| `insufficient_evidence` | 5 | 0 | 1 | 2 | 1 | 1 | 1 |
+| `BObestWorstSwapped` | 2 | 2 | 0 | 0 | 3 | 3 | 2 |
+| `BObestCaseSmallestInput` | 5 | 4 | 1 | 3 | 4 | 4 | 5 |
+| `BOsearchLinearScan` | 8 | 8 | 3 | 4 | 6 | 6 | 7 |
+| `BOsearchVsSort` | 3 | 7 | 0 | 2 | 2 | 2 | 2 |
+| `BCwrite` | 0 | 0 | 2 | 1 | 1 | 1 | 1 |
+| `BaseCaseNotNeeded` | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
+| `MMstep` | 0 | 1 | 2 | 0 | 0 | 0 | 0 |
+| valid predictions | 63 | 63 | 63 | 63 | 62 | 62 | 63 |
+
+### 10.7 Paired comparisons (`comparison.*`)
+
+Paired bootstrap on the macro-F1 difference (2,000 resamples, seed 0, the same
+resample indices for both runs) and an exact McNemar test on per-row
+correctness. `b` counts rows only the second-named condition got right, `c`
+rows only the first-named one got right. The two planned comparisons come
+first; the ladder rungs follow.
+
+| Comparison | `macro_f1_this` | `macro_f1_other` | `diff` | `lower` | `upper` | `p_value` | `mcnemar.b` | `mcnemar.c` | `mcnemar.p_value` |
+|---|---|---|---|---|---|---|---|---|---|
+| 4 minus 3 | 0.763 | 0.757 | +0.006 | +0.000 | +0.021 | 0.710 | 0 | 1 | 1.000 |
+| 4 minus 4b | 0.763 | 0.812 | -0.049 | -0.134 | +0.009 | 0.253 | 3 | 0 | 0.250 |
+| 4b minus 3 | 0.812 | 0.757 | +0.055 | -0.004 | +0.141 | 0.119 | 0 | 4 | 0.125 |
+| 1 minus 0 | 0.388 | 0.451 | -0.063 | -0.244 | +0.129 | 0.551 | 12 | 16 | 0.572 |
+| 2 minus 1 | 0.604 | 0.388 | +0.216 | +0.056 | +0.354 | 0.009 | 3 | 6 | 0.508 |
+| 3 minus 2 | 0.757 | 0.604 | +0.153 | -0.062 | +0.336 | 0.152 | 4 | 10 | 0.180 |
+| 3 minus 0 | 0.757 | 0.451 | +0.306 | +0.155 | +0.455 | 0.000 | 4 | 17 | 0.007 |
+
+Rows cluster by question (7 questions), so a row-level bootstrap understates
+the variance. No correction for multiple comparisons is applied.
+
+### 10.8 Cost per condition (each run's `manifest.json`)
+
+| Condition | `n_predictions` | `calls.uncached` | `calls.cached` | `tokens.prompt_tokens` | `tokens.completion_tokens` | `tokens.total_tokens` | `tokens_per_row.mean_total_tokens` | `calls_per_row.mean_calls` | `wall_seconds` |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 keyword | 63 | 0 | 0 | 0 | 0 | 0 | none | none | 0.1 |
+| 1 direct LLM | 63 | 57 | 6 | 39,000 | 37,973 | 76,973 | 1,221.8 | 1.00 | 911.1 |
+| 2 + retrieval | 63 | 59 | 7 | 117,686 | 44,064 | 161,750 | 2,567.5 | 1.05 | 933.5 |
+| 3 + taxonomy, few-shot | 62 | 63 | 1 | 313,553 | 40,216 | 353,769 | 5,615.4 | 1.02 | 1,218.3 |
+| 4 + Critic (`critic_v2`) | 62 | 96 | 65 | 616,845 | 128,770 | 745,615 | 11,835.2 | 2.56 | 2,151.2 |
+| 4b self-consistency | 63 | 186 | 3 | 926,049 | 119,454 | 1,045,503 | 16,595.3 | 3.00 | 2,828.1 |
+
+Tokens include cache hits at their recorded usage, so each row reports what a
+cold run costs. Wall time does not: a cached call returns at once. The model
+runs locally, so `cost.usd` is 0 for every run.
+
+Condition 4, from `manifest.critic`: the Critic was called on 62 rows and
+returned "insufficient" at least once on 14. 14 rows were re-diagnosed with new
+chunks, and the label changed on 1. Stop reasons: `sufficient` 56, `first_pass_error` 1, `critic_error` 1, `round_limit` 5.
+
+Condition 4b, from `manifest.self_consistency`: N = 3 samples per row (N before the
+floor of 3: 3), temperature 0.7. Mean tokens per row were
+16,595.3 against 11,835.2 for condition 4, a ratio of 1.40.
+The control therefore received more tokens than the condition it is matched
+to, which favours the control (docs/CRITIC_SPEC.md, section 7).
+
+### 10.9 Controls, agreement and grounding
+
+Critic positive control (16 authored cases, 24 arms; docs/CRITIC_SPEC.md,
+sections 7 and 9). "Triggered" means the Critic returned `sufficient: false`.
+
+| Arm | Arms judged | Triggered, `critic_v1` | Triggered, `critic_v2` |
 |---|---|---|---|
-| Critic positive control, evidence withheld | TBD | Critic triggered a second retrieval | TBD |
-| Critic positive control, evidence present | TBD | Critic triggered a second retrieval | TBD |
-| Paraphrase check, original answers | TBD | Accuracy | TBD |
-| Paraphrase check, paraphrased answers | TBD | Accuracy | TBD |
+| Dependent case, supporting chunk withheld | 8 | 0 | 2 |
+| Dependent case, supporting chunk present | 8 | 0 | 0 |
+| Non-dependent case, ordinary retrieval | 8 | 0 | 1 |
 
-### 10.10 Discussion
+Runs: `pc_gpt-oss-20b_20261201-175648` (`critic_v1`) and `pc_gpt-oss-20b_20261201-182357` (`critic_v2`).
+`critic_v2` did not pass the rule set before the runs: on the four held-out
+pairs it triggered on 1 of 4 withheld arms and on 1 of 4 natural arms, where
+the rule asked for at least 2 withheld and fewer of the others.
 
-TODO(R36): write after the tables are filled. State what the intervals allow
-and what they do not.
+Not done, and no script writes these yet (TODO(R35)): inter-annotator
+agreement (no second rater), the human rating of grounding support, and the
+paraphrase check.
+
+### 10.10 Reading of the results (provisional)
+
+**The ladder.** Retrieval is the one step with a clear gain: condition 2 minus condition 1 is +0.216 [+0.056, +0.354].
+Taxonomy text and examples add +0.153 [-0.062, +0.336], an interval that includes zero. The direct LLM does not beat the
+keyword baseline (-0.063 [-0.244, +0.129]); the full single-pass system does (+0.306 [+0.155, +0.455]).
+
+**The mechanism claim.** The Critic was tested and it engaged: with `critic_v2` it asked for more material on
+14 of 62 rows. It gave no measurable gain. The label changed on 1 row, macro-F1 went from 0.757 to
+0.763 (+0.006 [+0.000, +0.021]), and accuracy from 0.794 to 0.810, at 2.1 times the tokens per answer
+(11,835 against 5,615). This is not the earlier situation, in which `critic_v1` never triggered and
+condition 4 could only equal condition 3.
+
+**The compute-matched control.** Condition 4b scores 0.812 macro-F1 (0.648 to 0.914) and 0.857 accuracy at
+16,595 tokens per answer. Condition 4 minus 4b is -0.049 [-0.134, +0.009]; 4b minus 3 is +0.055 [-0.004, +0.141]. Both intervals
+include zero. 4b received 1.40 times condition 4's tokens, which favours 4b. Of the 4 rows that 4b gets right and
+condition 3 gets wrong, one is E05.Q04.A25, where conditions 3 and 4 have no valid output and are scored as
+wrong; 4b's samples did produce one. So part of 4b's margin is robustness to that failure. 4b also quotes retrieved
+text verbatim less often (21 of 31 records) than condition 3 (31 of 34). On this set, spending the extra tokens on
+sampling did at least as well as spending them on the Critic.
+
+**What limits the reading.** The Critic did not pass its positive control (10.9), so a null result here is a
+result about this Critic prompt on this model, not about critic-driven re-retrieval in general. The set is 63
+answers from 7 questions with one rater, two classes have 2 and 3 rows, and the taxonomy-level scores are on
+four provisional Big-O items whose wording was written with these answers in view (section 11).
+
+TODO(R36): replace this reading with the discussion, in your own words.
 
 ## 11. Limitations and threats to validity
 
@@ -958,7 +1147,8 @@ are recall questions. Six of the 24 recursion items cannot be shown by a
 recall answer at all, and most of the rest would appear only if a student
 volunteered a belief the question did not ask about (section 4.3). Whatever
 the system scores on recursion items, it is scored on a small subset of them,
-and nothing can be concluded about the items that never occur.
+and nothing can be concluded about the items that never occur. In the
+provisional gold no recursion item occurs at all (section 10.1).
 
 **The Big-O items are provisional and were written from the eval data.** The
 four Big-O labels are not confirmed against any published source. They were
@@ -1159,30 +1349,30 @@ course's citation style; resolve the open items noted in brackets.
 | R10 | 4.2 | Confirm, reword or drop the four Big-O items |
 | R11 | 4.2 | Check mental-model descriptions against Götschi et al. full text |
 | R12 | 4.3 | Reconcile "nine of twelve need code" with `observable_in` (six of twelve) |
-| R13 | 4.3 | List ids with zero gold labels, after annotation |
+| R13 | 4.3 | Done 2026-12-01: all 24 recursion items have zero gold rows |
 | R14 | 5.2 | Rebuild the sheet from the `raw` config, or not; before labeling |
 | R15 | 5.4 | Contamination: supplement, or state it is uncontrolled |
 | R16 | 5.5 | Retrieval-dependent subset of eval items |
-| R17 | 6 | `other_error` count among the 43; supplement decision |
+| R17 | 6 | Done: 14 of 43, threshold not exceeded, no supplement |
 | R18 | 6 | Recruit second rater; record subset ids, seed, rater |
 | R19 | 6 | Agreement script |
 | R20 | 6 | Fallback wording if no second rater |
 | R21 | 7.0 | Confirm the base model |
 | R22 | 7.2 | Condition 1 lists label ids: reword "no taxonomy" or accept |
-| R23 | 7.3 | Finish and commit the retrieval corpus and code; describe chunking, method, k, query |
+| R23 | 7.3 | Built and run; rewrite the section from the code |
 | R24 | 7.4 | Review the authored few-shot examples; confirm none overlaps the eval data |
-| R25 | 7.4 | All 28 items in the prompt, or only recall-observable ones |
-| R26 | 7.5 | Critic specification |
-| R27 | 7.6 | Number of samples and tie-break for 4b |
+| R25 | 7.4 | As built: all 28 items are in the prompt; confirm |
+| R26 | 7.5 | Written (CRITIC_SPEC.md); copy the adopted version here |
+| R27 | 7.6 | Done: N = 3; rule in CRITIC_SPEC.md, section 7 |
 | R28 | 8.3 | Question-level resampling; multiplicity correction |
 | R29 | 8.4 | Citation check for retrieved and taxonomy spans; then update 10.3's columns |
 | R30 | 8.5 | Grounding-support sample size, procedure, rater |
-| R31 | 9 | Positive-control cases for the Critic |
+| R31 | 9 | Done: 16 authored cases, run with both Critic templates |
 | R32 | 9 | Paraphrase-check answers and author |
-| R33 | 10 | Fill every results table; name the runs |
-| R34 | 10.7 | Report the other rungs of the ladder, or not |
-| R35 | 10.9 | Scripts for agreement, grounding support and controls; fix the columns |
-| R36 | 10.10 | Discussion |
+| R33 | 10 | Done 2026-12-01 for all six conditions, provisional |
+| R34 | 10.7 | The rungs are reported for now; confirm or drop |
+| R35 | 10.9 | Scripts for agreement and grounding support; the controls are done |
+| R36 | 10.10 | Replace the provisional reading with the discussion |
 | R37 | 11 | Update limitations after results |
 | R38 | 12 | Pin dependencies; record Ollama version and model digest |
 | R39 | 12 | Commands for conditions 2 to 4b |

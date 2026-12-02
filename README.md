@@ -6,14 +6,14 @@
 
 **Selected Track:** Option 2 — LLMs + AI Agent System (Evaluation-First)
 
-## Status (2026-11-29): conditions 0 to 3 scored
+## Status (2026-12-01): all six conditions scored
 
 - **Labels.** All 63 answers on the evaluation sheet are labeled by one
   rater. The labels are frozen in `annotation/gold_provisional.csv` and stay
   provisional until a second rater has labeled a subset.
 - **Built.** All six ablation conditions, the retrieval corpus, the Critic
   and its positive control, with 155 passing unit tests.
-- **Scored.** Conditions 0 to 3, on all 63 answers, with the local model
+- **Scored.** All six conditions, on all 63 answers, with the local model
   `gpt-oss:20b`:
 
 | Condition | Macro-F1 | 95% bootstrap interval | Accuracy |
@@ -22,11 +22,18 @@
 | 1 direct LLM | 0.388 | 0.256 to 0.534 | 0.651 |
 | 2 + retrieval | 0.604 | 0.418 to 0.757 | 0.698 |
 | 3 + taxonomy and few-shot | 0.757 | 0.592 to 0.883 | 0.794 |
+| 4 + Critic loop | 0.763 | 0.599 to 0.891 | 0.810 |
+| 4b self-consistency control | 0.812 | 0.648 to 0.914 | 0.857 |
 
-- **Not yet run.** Conditions 4 and 4b on the full sheet. The Critic's first
-  prompt did not pass its positive control
-  (`results/pc_gpt-oss-20b_20261122-025526/summary.md`), so the mechanism
-  claim is still untested.
+- **The mechanism claim.** With the revised Critic prompt (`critic_v2`) the
+  Critic asked for more material on 14 of 62 answers and changed one label.
+  Condition 4 minus condition 3 is +0.006 macro-F1 (interval 0.000 to 0.021)
+  at 2.1 times the tokens per answer. The self-consistency control scored
+  higher than condition 4 (4 minus 4b: -0.049, interval -0.134 to +0.009).
+  The Critic did not pass its positive control
+  ([docs/CRITIC_SPEC.md](docs/CRITIC_SPEC.md), section 9), so this is a result
+  about this Critic prompt on this model.
+- **Tables.** [docs/REPORT_DRAFT.md](docs/REPORT_DRAFT.md), section 10.
 
 ## Abstract
 
@@ -59,7 +66,7 @@ self-consistency baselines, is a possible and reportable outcome.
 - [docs/LITERATURE_SURVEY.md](docs/LITERATURE_SURVEY.md): literature survey (five areas), with a Verification line per entry
 - [docs/REVIEW_2026-10-18.md](docs/REVIEW_2026-10-18.md): project review (inventory, verified sources, gaps, order of work)
 - [docs/CRITIC_SPEC.md](docs/CRITIC_SPEC.md): specification of the Critic, condition 4, its control 4b and the positive control
-- [docs/REPORT_DRAFT.md](docs/REPORT_DRAFT.md): skeleton of the final report, written 2026-11-22; its result tables are not filled yet
+- [docs/REPORT_DRAFT.md](docs/REPORT_DRAFT.md): draft of the final report; section 10 holds the provisional result tables
 - [docs/AI_NOVELTY_AUDIT.md](docs/AI_NOVELTY_AUDIT.md): novelty & feasibility audit, with post-feedback addendum
 - [annotation/README.md](annotation/README.md) and [annotation/schema.md](annotation/schema.md): human annotation workflow and labeling rules (schema v0.3)
 
@@ -125,8 +132,8 @@ requirements.txt
 .env.example            # template for API-key variables; not needed for the local default model
 ```
 
-Committed run folders: one full run each for conditions 0 to 3, and one run
-of the Critic's positive control.
+Committed run folders: one full run for each of the six conditions, and the
+runs of the Critic's positive control.
 
 ## Data
 

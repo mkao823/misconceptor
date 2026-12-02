@@ -9,8 +9,11 @@ record and the catalogue entry of the draft label. It returns
 ``missing`` names the specific information needed and ``query`` is the search query for it;
 both must be non-empty when ``sufficient`` is false. The Critic never changes a label.
 
-Template: configs/prompts/critic_v1.txt (same ``system --- user`` format and
-``string.Template`` placeholders as the diagnosis templates). An invalid verdict gets the
+Templates: configs/prompts/critic_v1.txt (the default) and critic_v2.txt (same ``system ---
+user`` format and ``string.Template`` placeholders as the diagnosis templates). critic_v2 asks
+for five more string fields before the verdict (``deciding_question``, ``alternative_label``,
+``stated_in``, ``quote``, ``quote_answers``). They are kept in the log as ``analysis`` and decide nothing: the
+loop reads ``sufficient`` and ``query`` only. An invalid verdict gets the
 same repair round-trip as an invalid diagnosis; every call, repairs included, is made
 through the client passed in, so the caller can count its tokens.
 """
@@ -37,10 +40,14 @@ class Verdict:
     query: str
     raw: str = ""
     warnings: list[str] = field(default_factory=list)
+    analysis: dict[str, str] = field(default_factory=dict)
 
     def to_log(self) -> dict:
-        """What the trace keeps for a verdict."""
-        return {"sufficient": self.sufficient, "missing": self.missing, "query": self.query}
+        """What the trace keeps for a verdict; ``analysis`` only when the template asked for it."""
+        out = {"sufficient": self.sufficient, "missing": self.missing, "query": self.query}
+        if self.analysis:
+            out["analysis"] = dict(self.analysis)
+        return out
 
 
 def parse_verdict(text: str) -> Verdict:
@@ -49,7 +56,8 @@ def parse_verdict(text: str) -> Verdict:
     ``sufficient`` must be a JSON boolean (the strings "true" / "false" are accepted with a
     warning). When it is false, ``missing`` and ``query`` must be non-empty strings: an
     "insufficient" verdict that does not say what to look for cannot drive a re-query.
-    When it is true the two strings are kept as given and ignored by the loop.
+    When it is true the two strings are kept as given and ignored by the loop. Any other
+    top-level field is kept as text under ``analysis`` for the log and has no effect.
     """
     obj = parse_json_object(text)
     warnings: list[str] = []
@@ -71,7 +79,10 @@ def parse_verdict(text: str) -> Verdict:
         for key in ("missing", "query"):
             if not out[key]:
                 raise SchemaError(f"{key} must be a non-empty string when sufficient is false")
-    return Verdict(sufficient=sufficient, missing=out["missing"], query=out["query"], raw=text, warnings=warnings)
+    analysis = {str(k): normalize_ws(v if isinstance(v, str) else json.dumps(v, ensure_ascii=False))
+                for k, v in obj.items() if k not in ("sufficient", "missing", "query")}
+    return Verdict(sufficient=sufficient, missing=out["missing"], query=out["query"], raw=text,
+                   warnings=warnings, analysis=analysis)
 
 
 def label_definition(label: str, taxonomy: dict) -> str:

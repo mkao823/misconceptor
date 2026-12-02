@@ -343,6 +343,14 @@ def test_parse_verdict():
     lenient = critic.parse_verdict('{"sufficient": "False", "missing": "m", "query": "q"}')
     assert lenient.sufficient is False and lenient.warnings
     kept = critic.parse_verdict('{"sufficient": true, "missing": "nothing", "query": ""}')
+    assert "analysis" not in kept.to_log()
+    v2 = critic.parse_verdict('{"deciding_question": "is  N - 1 accepted?", "alternative_label": "none", '
+                              '"stated_in": "not stated", "quote": "", "sufficient": false, '
+                              '"missing": "m", "query": "q"}')
+    assert v2.sufficient is False
+    assert v2.to_log() == {"sufficient": False, "missing": "m", "query": "q",
+                           "analysis": {"deciding_question": "is N - 1 accepted?", "alternative_label": "none",
+                                        "stated_in": "not stated", "quote": ""}}
     assert kept.sufficient is True and kept.missing == "nothing"
     for bad, match in [('{"sufficient": false, "missing": "m", "query": ""}', "query must be a non-empty"),
                        ('{"sufficient": false, "missing": "", "query": "q"}', "missing must be a non-empty"),

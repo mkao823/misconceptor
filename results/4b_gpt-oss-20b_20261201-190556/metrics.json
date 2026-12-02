@@ -1,0 +1,256 @@
+{
+  "run_id": "4b_gpt-oss-20b_20261201-190556",
+  "condition": "4b",
+  "condition_name": "self_consistency",
+  "model": "gpt-oss:20b",
+  "evaluated_at": "2026-12-02T03:53:04+00:00",
+  "gold": {
+    "path": "annotation/gold_provisional.csv",
+    "sha256": "be5782f628edae0fd9b21136d751d710344dfcd3ab37f9e66cf13361aa6beb52",
+    "n_rows": 63,
+    "n_labeled": 63,
+    "n_unlabeled": 0,
+    "invalid_gold_labels": {},
+    "citation_validity": {
+      "n_with_spans": 22,
+      "n_valid": 22,
+      "rate": 1.0,
+      "invalid_rows": []
+    }
+  },
+  "predictions": {
+    "n": 63,
+    "n_errors": 0,
+    "n_cached": 1,
+    "label_distribution": {
+      "none": 26,
+      "other_error": 19,
+      "BOsearchLinearScan": 7,
+      "BObestCaseSmallestInput": 5,
+      "BObestWorstSwapped": 2,
+      "BOsearchVsSort": 2,
+      "BCwrite": 1,
+      "insufficient_evidence": 1
+    },
+    "coverage": 0.9841269841269841,
+    "citation_validity": {
+      "n_records": 63,
+      "n_with_student_spans": 38,
+      "n_valid": 37,
+      "rate": 0.9736842105263158,
+      "rate_all": 0.8253968253968254,
+      "retrieved": {
+        "n_with_spans": 31,
+        "n_valid": 21,
+        "rate": 0.6774193548387096
+      },
+      "taxonomy": {
+        "n_with_spans": 22,
+        "n_valid": 20,
+        "rate": 0.9090909090909091
+      }
+    }
+  },
+  "gold_available": true,
+  "scores": {
+    "n_scored": 63,
+    "n_missing_predictions": 0,
+    "missing_ids": [],
+    "labels_in_gold": [
+      "none",
+      "other_error",
+      "insufficient_evidence",
+      "BObestWorstSwapped",
+      "BObestCaseSmallestInput",
+      "BOsearchLinearScan",
+      "BOsearchVsSort"
+    ],
+    "macro_f1": 0.8118215118215117,
+    "macro_f1_ci": {
+      "point": 0.8118215118215117,
+      "lower": 0.6477159670686458,
+      "upper": 0.9140502368105953,
+      "mean": 0.7934510069766462,
+      "n_resamples": 2000,
+      "seed": 0,
+      "alpha": 0.05,
+      "n_rows": 63
+    },
+    "accuracy": 0.8571428571428571,
+    "per_class": {
+      "none": {
+        "precision": 0.9615384615384616,
+        "recall": 0.9615384615384616,
+        "f1": 0.9615384615384616,
+        "support": 26,
+        "predicted": 26
+      },
+      "other_error": {
+        "precision": 0.6842105263157895,
+        "recall": 0.9285714285714286,
+        "f1": 0.7878787878787878,
+        "support": 14,
+        "predicted": 19
+      },
+      "insufficient_evidence": {
+        "precision": 1.0,
+        "recall": 0.2,
+        "f1": 0.33333333333333337,
+        "support": 5,
+        "predicted": 1
+      },
+      "BObestWorstSwapped": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "predicted": 2
+      },
+      "BObestCaseSmallestInput": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 5,
+        "predicted": 5
+      },
+      "BOsearchLinearScan": {
+        "precision": 0.8571428571428571,
+        "recall": 0.75,
+        "f1": 0.7999999999999999,
+        "support": 8,
+        "predicted": 7
+      },
+      "BOsearchVsSort": {
+        "precision": 1.0,
+        "recall": 0.6666666666666666,
+        "f1": 0.8,
+        "support": 3,
+        "predicted": 2
+      }
+    },
+    "confusion": {
+      "labels": [
+        "none",
+        "other_error",
+        "insufficient_evidence",
+        "BObestWorstSwapped",
+        "BObestCaseSmallestInput",
+        "BOsearchLinearScan",
+        "BOsearchVsSort",
+        "BCwrite"
+      ],
+      "matrix": [
+        [
+          25,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          13,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          3,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          0,
+          0,
+          6,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "coverage": 0.9841269841269841,
+    "covered_accuracy": 0.8548387096774194,
+    "abstention": {
+      "n_abstained": 1,
+      "n_gold_abstain": 5
+    },
+    "four_way": {
+      "macro_f1": 0.7492590742590742
+    },
+    "macro_f1_excluding_abstain": 0.8915695415695416
+  },
+  "comparison": {
+    "other_run": "4_gpt-oss-20b_20261201-182939",
+    "macro_f1_other": 0.7631746031746032,
+    "macro_f1_this": 0.8118215118215117,
+    "paired_bootstrap_this_minus_other": {
+      "diff": 0.04864690864690857,
+      "lower": -0.009305258985175192,
+      "upper": 0.13439335928317672,
+      "p_value": 0.253,
+      "n_resamples": 2000,
+      "seed": 0,
+      "alpha": 0.05,
+      "n_rows": 63
+    },
+    "mcnemar": {
+      "b": 0,
+      "c": 3,
+      "p_value": 0.25
+    }
+  }
+}
