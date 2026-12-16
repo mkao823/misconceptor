@@ -1,0 +1,584 @@
+{
+  "condition": 1,
+  "condition_name": "direct",
+  "timestamp": "2026-12-15T18:31:20-08:00",
+  "git": {
+    "commit": "34c46e71cc0e3ef0798ba8e7530813cd1e707030",
+    "dirty": true
+  },
+  "sheet": {
+    "path": "annotation/pilot_sheet.csv",
+    "sha256": "b3475aa0c690d7e9cf04eb6598ec4f9d04a16b42faa637c2e151b7f3cd87d6e6",
+    "n_rows_total": 63,
+    "n_rows_run": 63,
+    "limit": null
+  },
+  "taxonomy": {
+    "path": "taxonomy/recursion_bigO.yaml",
+    "version": "0.2",
+    "sha256": "62bba49c188c1eb3d0b8fa9ae6c20ee468acbc108e17cf3af6b9577b885e59fc",
+    "n_labels": 31
+  },
+  "model": "deepseek-r1:14b",
+  "provider": "ollama",
+  "transport": "openai-compatible",
+  "prompt_template": {
+    "name": "direct_v1",
+    "path": "configs/prompts/direct_v1.txt",
+    "sha256": "f63aff45d26a2099a697781ca49ec5615ab2a6b702c4076f3bf1c6c4870df4ad"
+  },
+  "temperature": 0.0,
+  "seed": 0,
+  "max_tokens": 2048,
+  "json_mode": true,
+  "max_repairs": 1,
+  "cache_used": true,
+  "retrieval": null,
+  "fewshot": null,
+  "context_window": {
+    "context_length": 16384,
+    "max_prompt_chars": 2840,
+    "estimated_tokens_needed": 2995
+  },
+  "tokens": {
+    "prompt_tokens": 35731,
+    "completion_tokens": 33977,
+    "total_tokens": 69708
+  },
+  "tokens_uncached": {
+    "prompt_tokens": 35204,
+    "completion_tokens": 33646,
+    "total_tokens": 68850
+  },
+  "calls": {
+    "uncached": 64,
+    "cached": 1
+  },
+  "tokens_per_row": {
+    "n_rows": 63,
+    "mean_prompt_tokens": 567.2,
+    "mean_completion_tokens": 539.3,
+    "mean_total_tokens": 1106.5
+  },
+  "calls_per_row": {
+    "n_rows": 63,
+    "mean_calls": 1.03,
+    "min_calls": 1,
+    "max_calls": 2
+  },
+  "per_row": [
+    {
+      "id": "E03.Q06.A00",
+      "prompt_tokens": 565,
+      "completion_tokens": 394,
+      "total_tokens": 959,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E03.Q06.A01",
+      "prompt_tokens": 536,
+      "completion_tokens": 723,
+      "total_tokens": 1259,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E03.Q06.A03",
+      "prompt_tokens": 570,
+      "completion_tokens": 231,
+      "total_tokens": 801,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E03.Q06.A15",
+      "prompt_tokens": 570,
+      "completion_tokens": 291,
+      "total_tokens": 861,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E03.Q06.A30",
+      "prompt_tokens": 568,
+      "completion_tokens": 389,
+      "total_tokens": 957,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E05.Q04.A03",
+      "prompt_tokens": 542,
+      "completion_tokens": 358,
+      "total_tokens": 900,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E05.Q04.A06",
+      "prompt_tokens": 527,
+      "completion_tokens": 331,
+      "total_tokens": 858,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E05.Q04.A12",
+      "prompt_tokens": 527,
+      "completion_tokens": 331,
+      "total_tokens": 858,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E05.Q04.A13",
+      "prompt_tokens": 527,
+      "completion_tokens": 312,
+      "total_tokens": 839,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E05.Q04.A19",
+      "prompt_tokens": 583,
+      "completion_tokens": 590,
+      "total_tokens": 1173,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E05.Q04.A25",
+      "prompt_tokens": 541,
+      "completion_tokens": 763,
+      "total_tokens": 1304,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E05.Q04.A27",
+      "prompt_tokens": 526,
+      "completion_tokens": 255,
+      "total_tokens": 781,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E05.Q03.A02",
+      "prompt_tokens": 574,
+      "completion_tokens": 612,
+      "total_tokens": 1186,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E05.Q03.A04",
+      "prompt_tokens": 536,
+      "completion_tokens": 417,
+      "total_tokens": 953,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E05.Q03.A08",
+      "prompt_tokens": 594,
+      "completion_tokens": 268,
+      "total_tokens": 862,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E05.Q03.A09",
+      "prompt_tokens": 547,
+      "completion_tokens": 1484,
+      "total_tokens": 2031,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E05.Q03.A14",
+      "prompt_tokens": 577,
+      "completion_tokens": 258,
+      "total_tokens": 835,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E05.Q03.A15",
+      "prompt_tokens": 544,
+      "completion_tokens": 396,
+      "total_tokens": 940,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E05.Q03.A16",
+      "prompt_tokens": 541,
+      "completion_tokens": 313,
+      "total_tokens": 854,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E05.Q03.A18",
+      "prompt_tokens": 554,
+      "completion_tokens": 421,
+      "total_tokens": 975,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E05.Q03.A25",
+      "prompt_tokens": 571,
+      "completion_tokens": 421,
+      "total_tokens": 992,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E05.Q03.A27",
+      "prompt_tokens": 563,
+      "completion_tokens": 572,
+      "total_tokens": 1135,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E10.Q07.A02",
+      "prompt_tokens": 542,
+      "completion_tokens": 409,
+      "total_tokens": 951,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E10.Q07.A08",
+      "prompt_tokens": 529,
+      "completion_tokens": 263,
+      "total_tokens": 792,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E10.Q07.A10",
+      "prompt_tokens": 531,
+      "completion_tokens": 529,
+      "total_tokens": 1060,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E10.Q07.A11",
+      "prompt_tokens": 529,
+      "completion_tokens": 878,
+      "total_tokens": 1407,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E10.Q07.A14",
+      "prompt_tokens": 528,
+      "completion_tokens": 347,
+      "total_tokens": 875,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E10.Q07.A15",
+      "prompt_tokens": 541,
+      "completion_tokens": 558,
+      "total_tokens": 1099,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E10.Q07.A21",
+      "prompt_tokens": 543,
+      "completion_tokens": 719,
+      "total_tokens": 1262,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E10.Q07.A23",
+      "prompt_tokens": 529,
+      "completion_tokens": 520,
+      "total_tokens": 1049,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E12.Q10.A04",
+      "prompt_tokens": 531,
+      "completion_tokens": 336,
+      "total_tokens": 867,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E12.Q10.A06",
+      "prompt_tokens": 569,
+      "completion_tokens": 1375,
+      "total_tokens": 1944,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E12.Q10.A07",
+      "prompt_tokens": 529,
+      "completion_tokens": 781,
+      "total_tokens": 1310,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E12.Q10.A09",
+      "prompt_tokens": 525,
+      "completion_tokens": 341,
+      "total_tokens": 866,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E12.Q10.A13",
+      "prompt_tokens": 616,
+      "completion_tokens": 438,
+      "total_tokens": 1054,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E12.Q10.A17",
+      "prompt_tokens": 551,
+      "completion_tokens": 258,
+      "total_tokens": 809,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E12.Q10.A18",
+      "prompt_tokens": 523,
+      "completion_tokens": 941,
+      "total_tokens": 1464,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E12.Q10.A22",
+      "prompt_tokens": 1093,
+      "completion_tokens": 2869,
+      "total_tokens": 3962,
+      "calls": 2,
+      "error": false
+    },
+    {
+      "id": "E12.Q10.A24",
+      "prompt_tokens": 524,
+      "completion_tokens": 521,
+      "total_tokens": 1045,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E12.Q10.A25",
+      "prompt_tokens": 517,
+      "completion_tokens": 360,
+      "total_tokens": 877,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E12.Q10.A27",
+      "prompt_tokens": 540,
+      "completion_tokens": 671,
+      "total_tokens": 1211,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E03.Q07.A01",
+      "prompt_tokens": 549,
+      "completion_tokens": 508,
+      "total_tokens": 1057,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E03.Q07.A03",
+      "prompt_tokens": 613,
+      "completion_tokens": 271,
+      "total_tokens": 884,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E03.Q07.A04",
+      "prompt_tokens": 547,
+      "completion_tokens": 534,
+      "total_tokens": 1081,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E03.Q07.A07",
+      "prompt_tokens": 528,
+      "completion_tokens": 306,
+      "total_tokens": 834,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E03.Q07.A10",
+      "prompt_tokens": 544,
+      "completion_tokens": 697,
+      "total_tokens": 1241,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E03.Q07.A13",
+      "prompt_tokens": 527,
+      "completion_tokens": 391,
+      "total_tokens": 918,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E03.Q07.A15",
+      "prompt_tokens": 594,
+      "completion_tokens": 470,
+      "total_tokens": 1064,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E03.Q07.A17",
+      "prompt_tokens": 525,
+      "completion_tokens": 220,
+      "total_tokens": 745,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E03.Q07.A20",
+      "prompt_tokens": 544,
+      "completion_tokens": 1037,
+      "total_tokens": 1581,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E03.Q07.A21",
+      "prompt_tokens": 548,
+      "completion_tokens": 525,
+      "total_tokens": 1073,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E03.Q07.A22",
+      "prompt_tokens": 550,
+      "completion_tokens": 760,
+      "total_tokens": 1310,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E03.Q07.A24",
+      "prompt_tokens": 551,
+      "completion_tokens": 395,
+      "total_tokens": 946,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E03.Q07.A29",
+      "prompt_tokens": 534,
+      "completion_tokens": 288,
+      "total_tokens": 822,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E11.Q09.A12",
+      "prompt_tokens": 562,
+      "completion_tokens": 562,
+      "total_tokens": 1124,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E11.Q09.A14",
+      "prompt_tokens": 560,
+      "completion_tokens": 372,
+      "total_tokens": 932,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E11.Q09.A19",
+      "prompt_tokens": 564,
+      "completion_tokens": 678,
+      "total_tokens": 1242,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E11.Q09.A24",
+      "prompt_tokens": 593,
+      "completion_tokens": 662,
+      "total_tokens": 1255,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E11.Q09.A25",
+      "prompt_tokens": 544,
+      "completion_tokens": 399,
+      "total_tokens": 943,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E11.Q09.A26",
+      "prompt_tokens": 544,
+      "completion_tokens": 324,
+      "total_tokens": 868,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E11.Q09.A27",
+      "prompt_tokens": 573,
+      "completion_tokens": 419,
+      "total_tokens": 992,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E11.Q09.A28",
+      "prompt_tokens": 565,
+      "completion_tokens": 356,
+      "total_tokens": 921,
+      "calls": 1,
+      "error": false
+    },
+    {
+      "id": "E03.Q07.A12",
+      "prompt_tokens": 1099,
+      "completion_tokens": 559,
+      "total_tokens": 1658,
+      "calls": 2,
+      "error": true
+    }
+  ],
+  "cost": {
+    "usd": 0.0,
+    "note": "from ollama.cost_per_1m_tokens over all tokens incl. cache hits"
+  },
+  "n_predictions": 62,
+  "n_errors": 1,
+  "wall_seconds": 1520.5,
+  "base_url": "http://localhost:11434/v1",
+  "run_id": "1_deepseek-r1-14b_20261215-183120"
+}

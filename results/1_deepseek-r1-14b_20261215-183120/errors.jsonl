@@ -1,0 +1,1 @@
+{"id": "E03.Q07.A12", "stage": "parse", "error": "evidence[0].span must be a non-empty string", "raw": "{\"label\": \"insufficient_evidence\", \"evidence\": [{\"source\": \"student_answer\", \"span\": \"\"}], \"confidence\": 1.0}", "attempts": 2, "usage": {"prompt_tokens": 1099, "completion_tokens": 559}, "prompt_chars": 2268}

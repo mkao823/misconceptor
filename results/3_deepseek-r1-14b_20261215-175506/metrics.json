@@ -1,0 +1,333 @@
+{
+  "run_id": "3_deepseek-r1-14b_20261215-175506",
+  "condition": 3,
+  "condition_name": "taxonomy_fewshot",
+  "model": "deepseek-r1:14b",
+  "evaluated_at": "2026-12-16T03:12:23+00:00",
+  "gold": {
+    "path": "annotation/gold_provisional.csv",
+    "sha256": "be5782f628edae0fd9b21136d751d710344dfcd3ab37f9e66cf13361aa6beb52",
+    "n_rows": 63,
+    "n_labeled": 63,
+    "n_unlabeled": 0,
+    "invalid_gold_labels": {},
+    "citation_validity": {
+      "n_with_spans": 22,
+      "n_valid": 22,
+      "rate": 1.0,
+      "invalid_rows": []
+    }
+  },
+  "predictions": {
+    "n": 63,
+    "n_errors": 0,
+    "n_cached": 4,
+    "label_distribution": {
+      "none": 21,
+      "other_error": 10,
+      "BOsearchLinearScan": 10,
+      "BObestCaseSmallestInput": 6,
+      "insufficient_evidence": 5,
+      "BOsearchVsSort": 3,
+      "BCwrite": 2,
+      "BObestWorstSwapped": 2,
+      "InfiniteExecution": 1,
+      "BCevaluation": 1,
+      "MMlooping": 1,
+      "RecursiveMethodNeedsIfElse": 1
+    },
+    "coverage": 0.9206349206349206,
+    "citation_validity": {
+      "n_records": 63,
+      "n_with_student_spans": 37,
+      "n_valid": 36,
+      "rate": 0.972972972972973,
+      "rate_all": 0.8571428571428571,
+      "retrieved": {
+        "n_with_spans": 15,
+        "n_valid": 7,
+        "rate": 0.4666666666666667
+      },
+      "taxonomy": {
+        "n_with_spans": 1,
+        "n_valid": 1,
+        "rate": 1.0
+      }
+    }
+  },
+  "gold_available": true,
+  "scores": {
+    "n_scored": 63,
+    "n_missing_predictions": 0,
+    "missing_ids": [],
+    "labels_in_gold": [
+      "none",
+      "other_error",
+      "insufficient_evidence",
+      "BObestWorstSwapped",
+      "BObestCaseSmallestInput",
+      "BOsearchLinearScan",
+      "BOsearchVsSort"
+    ],
+    "macro_f1": 0.6419268674587822,
+    "macro_f1_ci": {
+      "point": 0.6419268674587822,
+      "lower": 0.4618547821226393,
+      "upper": 0.7787005309716978,
+      "mean": 0.6269785832069639,
+      "n_resamples": 2000,
+      "seed": 0,
+      "alpha": 0.05,
+      "n_rows": 63
+    },
+    "accuracy": 0.6666666666666666,
+    "per_class": {
+      "none": {
+        "precision": 0.9523809523809523,
+        "recall": 0.7692307692307693,
+        "f1": 0.8510638297872339,
+        "support": 26,
+        "predicted": 21
+      },
+      "other_error": {
+        "precision": 0.6,
+        "recall": 0.42857142857142855,
+        "f1": 0.5,
+        "support": 14,
+        "predicted": 10
+      },
+      "insufficient_evidence": {
+        "precision": 0.4,
+        "recall": 0.4,
+        "f1": 0.4000000000000001,
+        "support": 5,
+        "predicted": 5
+      },
+      "BObestWorstSwapped": {
+        "precision": 0.5,
+        "recall": 0.5,
+        "f1": 0.5,
+        "support": 2,
+        "predicted": 2
+      },
+      "BObestCaseSmallestInput": {
+        "precision": 0.8333333333333334,
+        "recall": 1.0,
+        "f1": 0.9090909090909091,
+        "support": 5,
+        "predicted": 6
+      },
+      "BOsearchLinearScan": {
+        "precision": 0.6,
+        "recall": 0.75,
+        "f1": 0.6666666666666665,
+        "support": 8,
+        "predicted": 10
+      },
+      "BOsearchVsSort": {
+        "precision": 0.6666666666666666,
+        "recall": 0.6666666666666666,
+        "f1": 0.6666666666666666,
+        "support": 3,
+        "predicted": 3
+      }
+    },
+    "confusion": {
+      "labels": [
+        "none",
+        "other_error",
+        "insufficient_evidence",
+        "BObestWorstSwapped",
+        "BObestCaseSmallestInput",
+        "BOsearchLinearScan",
+        "BOsearchVsSort",
+        "InfiniteExecution",
+        "BCwrite",
+        "BCevaluation",
+        "MMlooping",
+        "RecursiveMethodNeedsIfElse"
+      ],
+      "matrix": [
+        [
+          20,
+          2,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          0,
+          6,
+          2,
+          1,
+          0,
+          2,
+          1,
+          0,
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          0,
+          0,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "coverage": 0.9206349206349206,
+    "covered_accuracy": 0.6896551724137931,
+    "abstention": {
+      "n_abstained": 5,
+      "n_gold_abstain": 5
+    },
+    "four_way": {
+      "macro_f1": 0.6155437352245863
+    },
+    "macro_f1_excluding_abstain": 0.6822480120352461
+  },
+  "comparison": null
+}

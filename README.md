@@ -95,6 +95,8 @@ and file hashes, and the scores. No model is needed to regenerate the tables.
 | Table III: paired comparisons | the six folders above | `evaluate.py --compare`, see below |
 | Table IV: per-class F1 | the six folders above | `metrics.json` (`scores.per_class`) |
 | Table V: positive control | `pc_gpt-oss-20b_20261201-175648` (`critic_v1`), `pc_gpt-oss-20b_20261201-182357` (`critic_v2`) | `summary.md` |
+| Table VI: `devstral`, conditions 1, 2, 3 | `1_devstral_20261215-182339`, `2_devstral_20261215-185641`, `3_devstral_20261215-173543` | `metrics.json`, `manifest.json` (tokens, `wall_seconds`) |
+| Table VI: `deepseek-r1:14b`, conditions 1, 2, 3 | `1_deepseek-r1-14b_20261215-183120`, `2_deepseek-r1-14b_20261215-191335`, `3_deepseek-r1-14b_20261215-175506` | same |
 
 To recompute a row of Table III, for example condition 4 minus condition 3:
 
