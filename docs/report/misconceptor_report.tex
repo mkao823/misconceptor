@@ -1,0 +1,920 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+\newcommand{\lbl}[1]{\texttt{#1}}
+\newcommand{\lnone}{\lbl{none}}
+\newcommand{\loth}{\lbl{other\_error}}
+\newcommand{\lins}{\lbl{insufficient\_evidence}}
+
+\begin{document}
+
+\title{Misconceptor: Testing Critic-Driven Re-Retrieval for Diagnosing
+Big-O and Recursion Misconceptions in Short Exam Answers}
+
+\author{\IEEEauthorblockN{Michael Kao}
+\IEEEauthorblockA{CMPE 258, Fall 2026\\
+San Jos\'e State University\\
+San Jos\'e, CA, USA\\
+Code: \url{https://github.com/mkao823/misconceptor}\\
+Video: {\footnotesize\url{https://drive.google.com/file/d/1velMo98onWJ3H7tHC_QfEfjIm2P5Gxyh/view?usp=sharing}}}}
+
+\maketitle
+
+\begin{abstract}
+Automated graders report whether a short answer is right. They rarely say
+which misconception produced the error. Misconceptor gives one student answer
+about recursion or algorithm analysis exactly one label from a closed set of
+31: a specific misconception from a 28-item taxonomy, or \lnone, \loth{} or
+\lins. We test one mechanism claim: a Critic that judges the retrieved course
+material insufficient and triggers another retrieval improves the
+classification beyond a strong single-prompt baseline: one pass that already
+holds the retrieved course material, the taxonomy and few-shot examples. Six conditions run on the same 63 answers to seven
+questions of the Mohler short-answer dataset, with one locally served 20B
+model: a keyword baseline, a direct LLM, retrieval, taxonomy with few-shot
+examples, the Critic loop, and a self-consistency control that receives at
+least the Critic loop's token budget. The strong single-prompt baseline
+reaches a macro-F1 of 0.757. The Critic loop reaches 0.763 (difference +0.006, 95\%
+interval 0.000 to 0.021) at 2.1 times the tokens: it asked for more material
+on 14 of 62 answers and changed one label. Self-consistency reaches 0.812. On
+two other open-weight models the single-prompt baseline reaches 0.672 and
+0.642. The
+Critic also failed a positive control whose pass rule was set in advance. On
+this data the claim is not supported. The result is limited by a small set
+labeled by one rater, in which only four provisional Big-O items occur.
+\end{abstract}
+
+\begin{IEEEkeywords}
+misconception diagnosis, short-answer assessment, retrieval-augmented
+generation, self-consistency, computing education
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Graders and automated scorers report whether an open-ended answer is right.
+They rarely report which misconception produced the error, and that is what a
+student needs in order to understand what they got wrong. Zhao, Jiao and
+Xu~\cite{zhao2026} give the clearest evidence that LLM grading leaves this gap
+open: in their analysis of 3,041 graded answers, LLM feedback identified a
+student misconception in 5 to 7\% of responses, against 15 to 31\% for
+teachers.
+
+Misconceptor takes one student answer to one exam question about recursion or
+Big-O and returns exactly one label from a closed set: the id of a specific
+misconception from a taxonomy file, or one of three special labels. It also
+returns the text spans it cites as evidence, and a confidence.
+
+The project tests one mechanism claim:
+
+\begin{quote}
+\emph{Critic-driven, insufficiency-triggered re-retrieval improves
+specific-misconception classification beyond single-pass retrieval that
+already includes the taxonomy.}
+\end{quote}
+
+The claim is about one mechanism, not about a system with many parts. It is
+tested on an ablation ladder in which every condition uses the same answers
+and the same base model: a keyword baseline~(0), a direct LLM~(1),
+course-material retrieval~(2), a single-pass prompt that also holds the
+taxonomy and few-shot examples~(3), the Critic loop~(4), and self-consistency
+sampling on condition~3's prompt with a token budget matched to
+condition~4~(4b). Condition~3 is the strong single-prompt baseline. It could
+make the mechanism unnecessary: the label set is small and closed, so one pass
+that already holds the taxonomy may capture most of what can be achieved. Condition~4b separates
+iterative refinement from extra compute. The claim fails if condition~4 does
+not beat condition~3, or does not beat condition~4b.
+
+\textbf{Findings.} The claim is not supported on this data. The strong
+single-prompt baseline (condition~3) reaches a macro-F1 of 0.757. Adding
+the Critic loop gives 0.763, a difference of +0.006 with a 95\% interval of
+0.000 to 0.021, at 2.1 times the tokens per answer. The Critic did engage: it
+asked for more material on 14 of 62 answers, while only one label changed.
+Self-consistency with three samples scores 0.812, higher than the Critic loop,
+although that interval includes zero as well. The Critic prompt also failed
+the positive control we defined for it, so the result is about this Critic on
+this model, not about critic-driven retrieval in general.
+
+The contributions are:
+\begin{itemize}
+\item a labeled evaluation sheet of 63 real student answers with a written
+annotation schema (one rater, so the labels are provisional);
+\item an ablation ladder with a compute-matched control, in which each step
+adds one component;
+\item a written specification of the Critic, and a positive control for it
+with a pass rule fixed before the revised prompt produced any output;
+\item a negative result for the mechanism, reported with its cost and its
+limits.
+\end{itemize}
+
+This report does not claim that detecting misconceptions with LLMs is new, or
+that the taxonomy is a validated instrument, or that the result holds beyond
+63 answers to seven questions from one course.
+
+\section{Related Work}
+
+Statements about prior work are limited to what was checked: the full text
+for \cite{hamouda2017}, the abstract and reported figures for \cite{oli2025},
+and the abstract for the others.
+
+\textbf{Short-answer assessment.} The evaluation data comes from the pre-LLM
+line of automatic short-answer grading. Mohler, Bunescu and
+Mihalcea~\cite{mohler2011} combine semantic similarity measures with
+dependency-graph alignment in a supervised grader and introduce the
+data-structures answers reused here. Their task is scoring, not diagnosis. The
+JorGPT dataset~\cite{jorgpt2026} holds 3,041 answers to 50 open-ended computer
+science questions with human grades and LLM evaluations, and no misconception
+labels. Zhao et al.~\cite{zhao2026} analyze it and report the gap between LLM
+and teacher feedback quoted above, which motivates treating diagnosis as a
+task separate from scoring.
+
+\textbf{Misconception catalogues.} Hamouda et al.~\cite{hamouda2017} built a
+recursion concept inventory from instructor input, the literature and about
+8,000 responses to recursion exam questions; it defines twelve tagged items.
+ProgMiscon~\cite{chiodini2021} is a curated inventory of programming-language
+misconceptions. G\"otschi, Sanders and Galpin~\cite{gotschi2003} studied
+first-year students' mental models of recursion and found one viable model and
+several non-viable ones. These three are the sources of the recursion items in
+our taxonomy.
+
+\textbf{Diagnosis with LLMs.} The closest prior work in computer science is
+Oli et al.~\cite{oli2025}, who check free-text explanations of code for gaps
+and misconceptions with three LLMs. Their student data is simulated, and in
+their qualitative analysis the models fabricated problems in 27\% of correct
+explanations. That failure is the reason this project scores the \lnone{}
+class separately and checks every cited span automatically. Mitton et
+al.~\cite{mitton2026} diagnose misconceptions from tutoring dialogue with a
+generate, retrieve and rerank pipeline. Yeltekin and Bauer~\cite{yeltekin2026}
+evaluate 13 LLMs on novice misconceptions in code tracing and report that
+diagnosis is much easier in a closed format than as open generation, which
+supports a closed label set. Al-Hossami and Bunescu~\cite{alhossami2025}
+define the related task of discovering misconceptions from student code. Liu
+et al.~\cite{liu2026} report that instruction-tuning on misconception-laden
+data can degrade reasoning, one reason this project prompts and retrieves and
+does not fine-tune.
+
+\textbf{Feedback quality and self-consistency.} Korthals et
+al.~\cite{korthals2026} prompt an LLM grader repeatedly and use the diversity
+of its outputs to flag grades for human review. This motivates condition~4b as
+the control for compute. Kiesler, Lohr and Keuning~\cite{kiesler2023} and
+Herklotz, Ippisch and Haensch~\cite{herklotz2025} both find that LLM feedback
+to students can contain errors that mislead; a wrong misconception label is
+the same kind of risk.
+
+\textbf{Retrieval for tutoring.} Levonian et al.~\cite{levonian2023} ground
+answers to math questions in a vetted textbook, and Dinh, Schumacher and
+Niehues~\cite{dinh2025} find retrieval over lecture material more effective
+than continued pre-training at the small scale of one course. That is the
+setting of condition~2.
+
+\textbf{The gap.} Zhao et al.\ measure how often feedback names any
+misconception; they do not classify against a taxonomy. Oli et al.\ work on
+simulated student text. This project uses real student answers, a closed label
+set, and a controlled test of one mechanism against single-pass baselines, one
+of them matched on compute.
+
+\section{Task and Taxonomy}
+
+\subsection{Input and output}
+
+The input is one row: the question, the instructor's reference answer and the
+student's answer. The data also carries a human grade, and no condition sees
+it. The output is one record: a \emph{label} from the closed set of 31; a list
+of \emph{evidence} spans, each tagged with its source (the student answer, a
+retrieved excerpt, or the taxonomy); and a \emph{confidence} between 0 and 1.
+
+Three labels are not taxonomy items. \lnone: the answer is correct or
+acceptable for the question as asked and contains no incorrect claim; it may
+be incomplete. \loth: the answer is wrong or off-topic, and the error matches
+no catalogued item. \lins: the answer is too short, vague or garbled to judge.
+The evaluation treats \lins{} as an abstention.
+
+A validator checks every record. A label outside the closed set is an error.
+Model output that fails to parse or validate gets one repair round-trip, in
+which the error is sent back and a corrected JSON object is requested. A row
+that still fails has no prediction and is scored as wrong.
+
+\subsection{Taxonomy}
+
+The taxonomy has 28 items, 24 for recursion and 4 for Big-O
+(Table~\ref{tab:taxonomy}). Each item has an id, a description in our own
+words, a source citation, and trigger phrases for the keyword baseline.
+
+\begin{table}[t]
+\caption{Sources of the 28 taxonomy items}
+\label{tab:taxonomy}
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.3cm}r>{\raggedright\arraybackslash}p{2.6cm}@{}}
+\toprule
+Source & Items & Status \\
+\midrule
+Hamouda et al.~\cite{hamouda2017}, recursion concept inventory & 12 & wording verified \\
+ProgMiscon~\cite{chiodini2021}, recursion entries & 5 & wording verified \\
+G\"otschi et al.~\cite{gotschi2003}, mental models & 7 & provisional \\
+Big-O items written for this project & 4 & provisional \\
+\midrule
+Total & 28 & 17 verified, 11 provisional \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two limits of the taxonomy shape everything that follows. First, the four
+Big-O items (\lbl{BOsearchLinearScan}, \lbl{BOsearchVsSort},
+\lbl{BObestCaseSmallestInput}, \lbl{BObestWorstSwapped}) are not taken from a
+published inventory. They were written from patterns in low-scoring answers of
+the same dataset the evaluation uses. Second, the recursion inventories were
+built from students tracing and writing code, while the evaluation questions
+ask for recall. Six of the 24 recursion items cannot be shown by a recall
+answer at all, and most of the others appear only if a student volunteers a
+belief that the question did not ask about. In the labeled data no recursion
+item occurs (Section~\ref{sec:annotation}).
+
+\section{Data and Annotation}
+
+\subsection{Source data}
+
+The project was proposed on the JorGPT dataset~\cite{jorgpt2026}. A
+feasibility check with a keyword filter and a manual read of every flagged
+question found that none of its 50 questions is about recursion or Big-O, so
+it supplies no evaluation data.
+
+The evaluation uses the Mohler dataset~\cite{mohler2011}: 2,273 answers to 81
+open-ended questions from a data-structures course at the University of North
+Texas, each with an instructor answer and grades from two graders, and no
+misconception labels. Seven questions are in scope: causes of infinite
+recursion, similarities of iteration and recursion, the best case of insertion
+sort, the base case of merge sort, two questions on the cost of searching a
+binary search tree, and divide and conquer. They hold 200 answers.
+
+\subsection{Evaluation sheet}
+
+The sheet has 63 rows: all 43 answers to the seven questions with an average
+grade below 3.5 of 5, the pool most likely to contain misconceptions, and the
+20 highest-scoring answers, to populate the \lnone{} class. The sheet is not a
+random sample. It over-represents low-scoring answers by design, so label
+frequencies in it do not estimate how common a misconception is.
+
+\subsection{Annotation}
+\label{sec:annotation}
+
+All 63 rows were labeled by one rater, the author, under a written schema
+(version 0.3). Its core rules: one primary label per answer; label what the
+text says, not what it omits, so a correct but incomplete answer is \lnone;
+and the grade is not the label. A taxonomy label requires an evidence span
+copied verbatim from the answer. A script validates the labels and checks the
+source text of every row against stored fingerprints, so the text cannot
+change under the labels. The labels were frozen in a read-only file before any
+condition was scored against them.
+
+Table~\ref{tab:perclass} gives the label counts. Seven labels occur: the three
+special labels (45 rows) and the four Big-O items (18 rows). None of the 24
+recursion items has a row, so every taxonomy-level score in this report is a
+score on the four provisional Big-O items. Of the 43 low-scoring answers, 14
+are \loth, below the threshold of one half that we had set for deciding that
+this dataset could not support the evaluation.
+
+There is no second rater and therefore no agreement figure. The planned
+agreement study, Cohen's kappa on a subset of 30 to 50 rows, was not carried
+out. All scores below are measured against single-rater labels.
+
+\section{Method}
+
+\subsection{Shared harness}
+
+Every condition reads the same sheet and writes one validated record per
+answer, with a manifest that pins the sheet, the taxonomy, the prompt
+templates and the retrieval corpus by SHA-256. The base model for
+conditions~1 to~4b is \lbl{gpt-oss:20b}, served locally through Ollama with a
+16,384-token context. Single-pass conditions use temperature~0, seed~0, at
+most 2,048 output tokens and JSON output. Responses are cached on disk, so a
+repeated run returns the same outputs.
+
+To see whether the single-pass results depend on this one model, conditions~1
+to~3 were also run, with the same prompts and settings, on two other
+open-weight models served the same way: \lbl{devstral} (23.6B parameters) and
+\lbl{deepseek-r1:14b} (14.8B parameters, a reasoning model). Conditions~4
+and~4b were run on \lbl{gpt-oss:20b} only.
+
+\subsection{Condition 0: keyword baseline}
+
+Each item's trigger phrases are matched as substrings of the student answer.
+The prediction is the item with the most distinct matches, or \lnone{} when
+nothing matches. It cannot output \loth{} or \lins. The trigger phrases of the
+Big-O items were written from the same answers that make up the sheet, so this
+baseline is fitted to the evaluation data and is a floor, not a fair
+competitor.
+
+\subsection{Condition 1: direct LLM}
+
+One zero-shot call per answer. The prompt gives the question, the reference
+answer and the student answer, the list of the 28 item ids without
+descriptions, and one-line definitions of the three special labels. Some ids
+are descriptive in themselves, so this condition is not entirely free of
+taxonomy content.
+
+\subsection{Condition 2: course-material retrieval}
+
+Condition~1's prompt plus the top $k=4$ chunks retrieved from a small corpus
+of 102 chunks (7,074 words). Of these, 81 are the instructor's reference
+answers to the 81 questions of the dataset, and 21 are sections of course
+notes on recursion and algorithm analysis. The notes are not the course's own
+material: they were written for this project, with AI assistance, and for the
+seven in-scope questions they state the course's conventions in the wording of
+the instructor answers. Section~\ref{sec:limits} states what follows from
+that.
+
+Retrieval is BM25 ($k_1=1.5$, $b=0.75$) over each chunk's heading and text.
+The query is the question followed by the student answer. The row's own
+reference-answer chunk is withheld, because it is already in the prompt. The
+model may cite retrieved text as evidence.
+
+\subsection{Condition 3: taxonomy and few-shot examples}
+
+Condition~2 plus two static blocks: the description of all 28 items with the
+definitions of the special labels, and eight worked examples. The examples
+cover the three special labels, three Big-O items and two recursion items. No
+labeled student answers exist outside the sheet, so the examples are authored:
+they were written for the prompt, with AI assistance, and use none of the
+seven in-scope questions. A unit test checks that no example answer is a row
+of the sheet. The mean prompt is 4,977 tokens, against 1,868 for condition~2.
+This is the baseline that the mechanism claim is measured against.
+
+\subsection{Condition 4: Critic loop}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=5mm and 6mm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
+              inner sep=3pt, minimum width=31mm},
+  dec/.style={draw, diamond, aspect=2.4, align=center, font=\footnotesize, inner sep=1pt},
+  arr/.style={-{Stealth[length=2mm]}, semithick},
+  lab/.style={font=\scriptsize}]
+\node[box] (ret) {Retrieve, BM25, $k=4$\\(question + answer)};
+\node[box, below=of ret] (dia) {Diagnose with condition~3's\\prompt, all chunks so far};
+\node[dec, below=of dia] (cri) {Critic:\\sufficient?};
+\node[box, below=of cri] (out) {Output the current draft};
+\node[box, right=of cri, minimum width=24mm] (req) {Retrieve $k=4$ new\\chunks with the\\Critic's query};
+\draw[arr] (ret) -- (dia);
+\draw[arr] (dia) -- (cri);
+\draw[arr] (cri) -- node[lab, right] {yes, or 2 rounds done} (out);
+\draw[arr] (cri) -- node[lab, above] {no} (req);
+\draw[arr] (req) |- (dia);
+\end{tikzpicture}
+\caption{Condition 4. The first pass is condition 3, unchanged. The Critic can
+only cause more material to be shown; it cannot change a label.}
+\label{fig:loop}
+\end{figure}
+
+The loop is shown in Fig.~\ref{fig:loop}. It was specified in writing before
+the code. The first pass is condition~3 through the same functions, with
+byte-identical messages; its record is the \emph{draft}.
+
+The Critic is a separate call to the same model at temperature~0. It sees the
+question, the reference answer, the student answer, every chunk shown so far,
+the draft, and the taxonomy entry of the draft label. It returns a verdict
+(sufficient or not), the information that is missing, and a search query for
+it.
+
+The shown material is \emph{insufficient} only if (1) it does not let a grader
+decide between the draft label and one named alternative, or (2) the draft
+rests on course-specific information, such as a convention or which answers
+the course accepts, that is not in the shown material. It is not insufficient
+when the student answer itself is vague, because no course material changes
+what the student wrote; when the missing fact is general knowledge; or when
+more material could not change the label.
+
+On a verdict of insufficient, the Critic's query retrieves up to four chunks
+that have not been shown for the row, and condition~3's prompt runs again with
+all chunks accumulated so far. The new record replaces the draft. Neither the
+old draft nor the Critic's verdict is shown to the diagnoser. At most two such
+rounds are allowed per row. The loop also stops when the Critic answers
+sufficient, when the query returns no new chunk, or when a Critic output is
+still invalid after one repair.
+
+Two Critic prompts exist. The first asks for the verdict directly. It never
+triggered in the positive control (Section~\ref{sec:controls}), so it was
+revised once. The second version keeps the definition above and changes how
+it is applied: the Critic first names the course fact the draft depends on and
+the label that would otherwise be right, then copies the sentence of the shown
+material that states that fact, and only then gives the verdict. It was
+developed on four authored control pairs with four more held out, and never on
+a row of the evaluation sheet. Three drafts were tried, and the one to freeze
+was chosen by a rule recorded before the last draft was run. All results below
+use the second version.
+
+\subsection{Condition 4b: compute-matched self-consistency}
+
+Condition~3's exact prompt is sampled $N$ times at temperature~0.7 with
+consecutive seeds. The label is the plurality vote; a tie goes to the label
+with the higher mean confidence. $N$ is not a free parameter:
+$N=\max(3,\lceil T_4/T_3\rceil)$, where $T_4$ is the mean tokens per row of
+the condition~4 run and $T_3$ the mean tokens of one condition~3 call. Here
+$T_4=11{,}835$ and $T_3=5{,}506$, so $N=3$. Because $N$ is rounded up,
+condition~4b used 1.40 times the tokens of condition~4. The match therefore
+favours the self-consistency control, which is the safe direction for the claim.
+
+\begin{table*}[t]
+\caption{Scores and cost per condition on the 63-row sheet (single-rater
+labels). Macro-F1 is over the seven labels that occur in gold.}
+\label{tab:main}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccccrr@{}}
+\toprule
+Condition & Macro-F1 & 95\% interval & Accuracy & Four-way macro-F1 & Tokens per row & Calls per row \\
+\midrule
+0\quad Keyword baseline & 0.451 & 0.312 to 0.564 & 0.587 & 0.362 & 0 & 0 \\
+1\quad Direct LLM & 0.388 & 0.256 to 0.534 & 0.651 & 0.575 & 1,222 & 1.00 \\
+2\quad + retrieval & 0.604 & 0.418 to 0.757 & 0.698 & 0.659 & 2,568 & 1.05 \\
+3\quad + taxonomy and few-shot (single-prompt baseline) & 0.757 & 0.592 to 0.883 & 0.794 & 0.703 & 5,615 & 1.02 \\
+4\quad + Critic loop & 0.763 & 0.599 to 0.891 & 0.810 & 0.713 & 11,835 & 2.56 \\
+4b\enspace Self-consistency, $N=3$ & \textbf{0.812} & 0.648 to 0.914 & \textbf{0.857} & \textbf{0.749} & 16,595 & 3.00 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Evaluation}
+
+\subsection{Metrics}
+
+The headline metric is macro-F1 on the label: the unweighted mean of per-class
+F1 over the labels that occur in gold. A label with no gold rows is not
+averaged in as a zero. We also report accuracy and macro-F1 on a four-way
+collapse of the labels (any taxonomy id, \lnone, \loth, \lins), which is less
+exposed to classes with two or three rows. Rows without a valid prediction are
+scored as wrong.
+
+The interval on macro-F1 is a 95\% percentile bootstrap over rows (2,000
+resamples, fixed seed). Two runs are compared with a paired bootstrap on the
+difference in macro-F1, using the same resamples for both, and with an exact
+McNemar test on per-row correctness. The two planned comparisons are
+condition~4 minus~3 and condition~4 minus~4b. The 63 rows come from seven
+questions and are not independent, so a row-level bootstrap understates the
+variance. No correction for multiple comparisons is applied.
+
+\emph{Citation validity} is checked automatically: every cited span must be a
+verbatim substring of its source after whitespace normalization. This catches
+fabricated quotes. It does not check that a genuine quote supports the label.
+A human rating of that support was planned and was not carried out.
+
+Cost is measured in model calls and tokens per row, summed over every call
+made for the row, repairs included. The model runs locally, so there is no
+dollar cost. Latency follows the call count. On the laptop used for every run
+(Apple M4 Pro, 24~GB memory), a model call that was not served from the
+response cache took 15 to 22 seconds on average, depending on the condition.
+That is about 16 to 20 seconds per answer for the single-pass conditions and
+about 45 seconds for condition~4b. Condition~4 reused cached first-pass calls,
+so its time per answer was not measured directly; at 2.56 calls per answer it
+is roughly 55 seconds. Table~\ref{tab:models} gives the time per call of the
+two other models.
+
+\subsection{Controls}
+\label{sec:controls}
+
+\textbf{Compute-matched control.} Condition~4 uses more calls and tokens than
+condition~3. Condition~4b spends at least the same budget on sampling. If 4b
+matches~4, a gain of 4 over 3 comes from compute, not from the Critic.
+
+\textbf{Positive control for the Critic.} Accuracy on a set this small cannot
+show whether the Critic's judgment works. The direct test uses 16 authored
+cases in 8 pairs, with invented student answers that are not taken from the
+dataset. In each pair, one \emph{dependent} answer can only be judged with a
+course-specific fact held in named corpus chunks, and one \emph{non-dependent}
+answer to the same question needs no such fact. A dependent case is run twice:
+with its supporting chunks \emph{withheld} from the first retrieval, and with
+them forced to be \emph{present}. A non-dependent case is run once with
+ordinary retrieval (\emph{natural}). That gives 24 arms, each a first pass and
+one Critic call. The Critic should trigger in withheld arms and not in the
+others.
+
+The pass rule was set before the revised prompt produced any output: on the
+four held-out pairs, at least 2 of the 4 withheld arms trigger, and more
+withheld arms trigger than present arms and than natural arms.
+
+\section{Results}
+
+Each condition was run once on all 63 rows.
+
+\subsection{The ablation ladder}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=14pt,
+  width=\columnwidth, height=5.2cm,
+  ymin=0, ymax=1, ytick={0,0.2,0.4,0.6,0.8,1.0},
+  ylabel={Macro-F1}, ylabel style={font=\footnotesize},
+  symbolic x coords={0,1,2,3,4,4b},
+  xtick=data, xlabel={Condition}, xlabel style={font=\footnotesize},
+  tick label style={font=\footnotesize},
+  ymajorgrids, grid style={gray!25},
+  enlarge x limits=0.12]
+\addplot[fill=blue!45!gray, draw=blue!45!black,
+  error bars/.cd, y dir=both, y explicit, error bar style={black, semithick}]
+  coordinates {
+  (0,0.451) += (0,0.113) -= (0,0.139)
+  (1,0.388) += (0,0.146) -= (0,0.132)
+  (2,0.604) += (0,0.153) -= (0,0.186)
+  (3,0.757) += (0,0.126) -= (0,0.165)
+  (4,0.763) += (0,0.128) -= (0,0.164)
+  (4b,0.812) += (0,0.102) -= (0,0.164)
+  };
+\end{axis}
+\end{tikzpicture}
+\caption{Macro-F1 per condition with 95\% bootstrap intervals.}
+\label{fig:ladder}
+\end{figure}
+
+Table~\ref{tab:main} and Fig.~\ref{fig:ladder} give the scores, and
+Table~\ref{tab:paired} the paired comparisons. Retrieval is the one step with
+a clear gain: retrieval over the direct LLM is +0.216, with an interval of +0.056 to
++0.354. The taxonomy text and examples add +0.153, with an interval that
+includes zero. The direct LLM does not beat the keyword baseline on macro-F1
+($-0.063$), though its accuracy is higher. The full single-pass system does
+beat the baseline (+0.306, interval +0.155 to +0.455).
+
+\begin{table}[t]
+\caption{Paired comparisons. Difference in macro-F1 with a 95\% paired
+bootstrap interval; $b$ and $c$ count rows that only the second or only the
+first condition got right, with the exact McNemar $p$.}
+\label{tab:paired}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Comparison & Diff. & 95\% interval & $b$, $c$ & $p$ \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Planned}} \\
+4 minus 3 & $+0.006$ & $+0.000$ to $+0.021$ & 0, 1 & 1.000 \\
+4 minus 4b & $-0.049$ & $-0.134$ to $+0.009$ & 3, 0 & 0.250 \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Other}} \\
+4b minus 3 & $+0.055$ & $-0.004$ to $+0.141$ & 0, 4 & 0.125 \\
+1 minus 0 & $-0.063$ & $-0.244$ to $+0.129$ & 12, 16 & 0.572 \\
+2 minus 1 & $+0.216$ & $+0.056$ to $+0.354$ & 3, 6 & 0.508 \\
+3 minus 2 & $+0.153$ & $-0.062$ to $+0.336$ & 4, 10 & 0.180 \\
+3 minus 0 & $+0.306$ & $+0.155$ to $+0.455$ & 4, 17 & 0.007 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The Critic loop against the strong single-prompt baseline}
+
+The Critic was tested, and it engaged. The first pass produced no valid output
+on one row. On the other 62 the Critic was called, and it asked for more
+material on 14: nine rows had one refinement round and five had two. The label
+changed on one row. Against the strong single-prompt baseline, macro-F1 went
+from 0.757 to 0.763 and accuracy from 0.794
+to 0.810, at 2.1 times the tokens per answer (11,835 against 5,615) and 2.56
+calls per row.
+
+The compute-matched control scored higher. Self-consistency reaches a
+macro-F1 of 0.812 and an accuracy of 0.857. The Critic loop minus
+self-consistency is $-0.049$, with an interval of $-0.134$ to $+0.009$, and
+self-consistency minus the single-prompt baseline is $+0.055$, with an
+interval of $-0.004$ to $+0.141$. Both intervals include zero. The self-consistency control received
+1.40 times the tokens of the Critic loop, which favours it.
+
+The Critic loop therefore beats neither the single-prompt baseline by a
+measurable margin nor the self-consistency control. By the rule stated in the introduction, the claim fails on this
+data.
+
+\subsection{Per-class behaviour}
+
+\begin{table}[t]
+\caption{F1 per label and condition, with the number of gold rows $n$}
+\label{tab:perclass}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lrcccccc@{}}
+\toprule
+Label & $n$ & 0 & 1 & 2 & 3 & 4 & 4b \\
+\midrule
+\lnone & 26 & .75 & .90 & .86 & .90 & .92 & .96 \\
+\loth & 14 & .00 & .61 & .59 & .72 & .74 & .79 \\
+\lins & 5 & .00 & .33 & .57 & .33 & .33 & .33 \\
+\lbl{BOsearchLinearScan} & 8 & .63 & .55 & .67 & .86 & .86 & .80 \\
+\lbl{BObestCaseSmallestInput} & 5 & .89 & .33 & .75 & .89 & .89 & 1.00 \\
+\lbl{BOsearchVsSort} & 3 & .40 & .00 & .80 & .80 & .80 & .80 \\
+\lbl{BObestWorstSwapped} & 2 & .50 & .00 & .00 & .80 & .80 & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:perclass} shows where the steps of the ladder act. Without
+descriptions, the direct LLM puts most wrong answers into \loth: it predicts
+that label on 29 rows where gold has 14, and it never predicts two of the four
+Big-O items. Retrieval recovers some Big-O rows, and the taxonomy text
+recovers most of the rest. From the single-prompt baseline on, all four Big-O items have an
+F1 of 0.80 or more.
+
+Abstention stays weak in every LLM condition. Gold has five \lins{} rows;
+the retrieval condition predicts the label twice and every other LLM
+condition once.
+The models prefer to commit to \loth{} or \lnone{} on answers the rater judged
+too vague.
+
+No LLM condition is free of labels that cannot be right on this data: each
+predicts a recursion item on one to four rows.
+
+\subsection{Citation validity}
+
+Quotes from the student answer are almost always verbatim: the rate is between
+0.974 and 1.000 in every condition. Quotes from retrieved material are less
+reliable, and least reliable under sampling: 36 of 37 records with retrieval alone, 31 of 34 for the single-prompt
+baseline, 28 of 33 for the Critic loop and 21 of 31 for self-consistency. So
+the self-consistency control's better labels come with worse quoting of the
+course material.
+
+\subsection{Positive control}
+
+\begin{table}[t]
+\caption{Positive control: arms in which the Critic asked for more material,
+out of 8 arms of each kind}
+\label{tab:control}
+\centering
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Arm & Critic v1 & Critic v2 \\
+\midrule
+Dependent case, supporting chunk withheld & 0 & 2 \\
+Dependent case, supporting chunk present & 0 & 0 \\
+Non-dependent case, ordinary retrieval & 0 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:control} gives the result. The first Critic prompt triggered in
+none of the 24 arms, so with it the Critic loop could only have equalled
+the single-prompt baseline. The revised prompt triggered in 2 of 8 withheld arms, in no
+present arm, and in 1 of 8 natural arms. In both triggered withheld arms the
+Critic's query brought back a withheld chunk. On the four held-out pairs it
+triggered in 1 of 4 withheld arms and in 1 of 4 natural arms. The rule asked
+for at least 2 withheld arms and for fewer of the others, so the revised
+Critic did not pass.
+
+In the six withheld arms that did not trigger, the Critic copied a sentence
+from another chunk or from the reference answer and judged that it settled
+the question. In four of them the copied sentence states the expected answer
+and does not address the student's version. In the other two the remaining
+material does speak to the fact, so the withholding removed less than the
+control intended.
+
+\subsection{Other base models}
+
+\begin{table}[t]
+\caption{Single-pass conditions on three open-weight models, same 63 rows,
+prompts and settings. Seconds are per model call not served from the cache.}
+\label{tab:models}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & gpt-oss:20b & devstral & deepseek-r1:14b \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Macro-F1}} \\
+1\quad Direct LLM & 0.388 & 0.473 & 0.453 \\
+2\quad + retrieval & 0.604 & 0.676 & 0.619 \\
+3\quad Single prompt & \textbf{0.757} & 0.672 & 0.642 \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Accuracy}} \\
+1\quad Direct LLM & 0.651 & 0.556 & 0.556 \\
+2\quad + retrieval & 0.698 & 0.698 & 0.667 \\
+3\quad Single prompt & \textbf{0.794} & 0.635 & 0.667 \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Condition 3 cost}} \\
+Tokens per row & 5,615 & 5,049 & 5,285 \\
+Seconds per call & 19.3 & 19.7 & 29.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:models} repeats the three single-pass LLM conditions on two
+other models. Retrieval helps on all three: macro-F1 rises by 0.17 to 0.22
+from the direct LLM to the retrieval condition. The taxonomy and few-shot
+examples do not help equally. They add 0.153 on \lbl{gpt-oss:20b}, 0.023 on
+\lbl{deepseek-r1:14b} and nothing on \lbl{devstral} ($-0.003$). So
+\lbl{gpt-oss:20b} gives the strongest single-prompt baseline of the three,
+so the Critic loop was tested against the strongest of the three. The 95\% intervals
+of the baseline on the other two models, 0.494 to 0.791 and 0.462 to 0.779,
+overlap its interval, and no paired test was run between models.
+
+The other two models are also less reliable in form. \lbl{deepseek-r1:14b}
+returned an empty quote twice for one answer in condition~1, so that row has
+no prediction and is scored as wrong. In condition~3 its quotes from retrieved
+material were verbatim in 7 of 15 records, against 15 of 15 for
+\lbl{devstral}. In condition~2 the counts were 28 of 34 and 31 of 41. As a
+reasoning model, \lbl{deepseek-r1:14b} also wrote 5 to 12 times the output
+tokens of \lbl{devstral} and took 24 to 29 seconds per call. \lbl{devstral}
+took 7 to 20 seconds.
+
+\section{Failure Analysis and Discussion}
+
+\textbf{Why the Critic gave no gain.} Three observations fit the result. The
+first is from the positive control: the Critic recognizes a missing course fact in a
+minority of the cases built to contain one. It tends to accept a sentence that
+gives the expected answer as proof that the material is sufficient. The second
+is from the loop: on the 14 rows where it did trigger, new chunks changed the
+label once. For a short recall answer, what limits the diagnosis may be the
+information in the answer and not the retrieved context. We did not identify
+which rows of the sheet depend on retrieved material, so we cannot say how
+many labels a perfect Critic could have changed. The third is cost: each
+triggered row adds at least two calls, so the loop doubles the tokens for a
+difference inside the noise.
+
+\textbf{Why sampling did at least as well.} Of the four rows that
+self-consistency gets right and the single-prompt baseline gets wrong, one is
+the row on which the single pass produced no valid output because the
+output-token limit was reached; the self-consistency samples did produce one.
+Part of the self-consistency control's margin is therefore robustness to that failure. The rest is consistent with
+voting removing unstable labels, but the interval on the difference includes
+zero, and we do not claim that self-consistency is better than the single
+pass. The narrower statement holds: on this set, spending the extra tokens on
+sampling did at least as well as spending them on the Critic.
+
+\textbf{What the ladder shows.} Most of the improvement over a direct LLM
+comes from what is put into the prompt once: course material, then
+descriptions of the misconceptions with examples. That agrees with the concern
+stated at the start, that a small closed label set leaves little for an
+iterative mechanism to add.
+
+\section{Limitations}
+\label{sec:limits}
+
+\textbf{Small sample.} The set is 63 answers to seven questions, and two
+classes have two and three rows. The intervals are wide. A null result here
+may mean there is no effect, or that a set this small could not have shown
+one.
+
+\textbf{Rows cluster by question.} One question supplies 14 of the 63 rows.
+The bootstrap resamples rows, so the intervals are narrower than the real
+uncertainty.
+
+\textbf{One rater.} Gold is one person's reading, and that person also wrote
+the decision rules and built the system. There is no agreement figure.
+
+\textbf{The scored misconceptions are provisional and fitted to the data.} No
+recursion item occurs in gold. The four Big-O items that do occur are not
+confirmed against a published source; they, the keyword baseline's trigger
+phrases and the per-question annotation rules were all written from
+low-scoring answers of the same dataset. The scores say how well a system
+reproduces a categorization designed for these answers, not how well it
+recognizes an established misconception.
+
+\textbf{The retrieval corpus and the examples were written for this project.}
+The course notes were written after the questions were chosen and follow the
+instructor answers that the rows are judged against. The gain from retrieval
+shows that notes written to cover these seven questions help on these seven
+questions. It does not show that retrieval over ordinary course material
+helps. The few-shot examples are authored, not real student answers.
+
+\textbf{The Critic failed its control.} The result is about one Critic prompt,
+revised once, on one model. It does not show that critic-driven re-retrieval
+cannot help.
+
+\textbf{One base model for the Critic, one run.} The Critic loop and the
+self-consistency control were run on one 20B model only. The two other models
+ran only the single-pass conditions, so they say nothing about the mechanism
+claim. Every condition was run once. The self-consistency control samples at a non-zero temperature, and its variance
+across seeds was not measured.
+
+\textbf{An old, public dataset.} The answers date from around 2009 to 2011 and
+are widely used, so the model may have seen them in training. They come from
+one course at one university.
+
+\textbf{Grounding is only partly measured.} Citation validity shows that a
+quote exists, not that it supports the label. The planned human rating of
+support and the planned paraphrase check for keyword matching were not done.
+
+\section{Conclusion and Future Work}
+
+We tested whether a Critic that triggers re-retrieval improves the diagnosis
+of specific misconceptions in short exam answers beyond a strong
+single-prompt baseline that already holds the taxonomy and examples. On 63 answers it did not: the
+difference was +0.006 macro-F1 at 2.1 times the tokens, and a self-consistency
+control with a matched budget scored higher. The Critic engaged on about a
+fifth of the answers and failed its positive control, which locates the
+weakness in the Critic's judgment of sufficiency, not only in the size of the
+set. For a narrow, well-described label set, the single-pass taxonomy prompt
+was the cost-effective configuration.
+
+Three things are needed before this result could be published. The first is a
+standardized, human-labeled misconception dataset: Big-O items confirmed
+against a published inventory, more than seven questions, and questions that
+ask students to trace code, so that recursion items can occur. The second is
+inter-annotator agreement: a second rater and an agreement figure for the
+labels. The third is a stronger ablation of multi-step agents against the
+single-prompt baseline: a Critic that passes its positive control before it is
+scored, evaluation rows tagged in advance as depending on course material, and
+repeated runs, so that a loop is credited only where it measurably beats one
+well-built prompt.
+
+\section*{Reproducibility}
+
+The code, prompts, taxonomy, retrieval corpus, labels and the run folders
+behind every table are in the project repository,
+\url{https://github.com/mkao823/misconceptor}, at commit \lbl{bc23e9a}. Each
+run folder holds the predictions and a manifest with the settings and file
+hashes, so the tables can be regenerated without calling a model.
+
+\section*{Use of AI Tools}
+
+An AI assistant (Claude, Anthropic) was used in this project to write code, to
+draft the course notes in the retrieval corpus, the few-shot examples and the
+control cases, and to draft this report from the repository's files. The
+repository records this in its novelty and AI-use audit.
+
+\begin{thebibliography}{00}
+
+\bibitem{zhao2026} X. Zhao, X. Jiao, and Z. Xu, ``Beyond score accuracy: Examining the
+diagnostic quality of LLM-generated structured assessment in higher
+education,'' arXiv:2610.09460, 2026.
+
+\bibitem{hamouda2017} S. Hamouda, S. H. Edwards, H. G. Elmongui, J. V. Ernst, and C. A. Shaffer, ``A
+basic recursion concept inventory,'' \emph{Computer Science Education},
+vol. 27, no. 2, pp. 121--148, 2017, doi: 10.1080/08993408.2017.1414728.
+
+\bibitem{oli2025} P. Oli, R. Banjade, A. M. Olney, and V. Rus, ``Can LLMs identify gaps and
+misconceptions in students' code explanations?'' arXiv:2501.10365, 2025.
+
+\bibitem{mohler2011} M. Mohler, R. Bunescu, and R. Mihalcea, ``Learning to grade short
+answer questions using semantic similarity measures and dependency graph
+alignments,'' in \emph{Proc. ACL-HLT}, 2011, pp. 752--762.
+
+\bibitem{jorgpt2026} J. Cisneros-Gonz\'alez, N. Gordo-Herrera, I. Barcia-Santos,
+Y. Cerezo, and J. S\'anchez-Soriano, ``A multilingual dataset of student answers, human
+grading, and multi-LLM evaluations for automated assessment research using
+JorGPT,'' \emph{Data}, vol. 11, no. 3, art. 59, 2026,
+doi: 10.3390/data11030059.
+
+\bibitem{chiodini2021} L. Chiodini, I. Moreno Santos, A. Gallidabino,
+A. Tafliovich, A. L. Santos, and M. Hauswirth, ``A curated inventory of programming language
+misconceptions,'' in \emph{Proc. ITiCSE}, 2021, pp. 380--386,
+doi: 10.1145/3430665.3456343.
+
+\bibitem{gotschi2003} T. G\"otschi, I. Sanders, and V. Galpin, ``Mental models of
+recursion,'' in \emph{Proc. SIGCSE}, 2003, pp. 346--350,
+doi: 10.1145/611892.612004.
+
+\bibitem{mitton2026} J. Mitton, P. Bhattacharyya, D. Smith, T. Christie,
+R. Abboud, and S. Woodhead, ``Misconception diagnosis from student-tutor dialogue: Generate,
+retrieve, rerank,'' arXiv:2602.02414, 2026.
+
+\bibitem{yeltekin2026} B. Yeltekin and D. Bauer, ``Can LLMs simulate novice
+programmers' misconceptions?'' arXiv:2610.10656, 2026.
+
+\bibitem{alhossami2025} E. Al-Hossami and R. Bunescu, ``McMining: Automated
+discovery of misconceptions in student code,'' arXiv:2510.08827, 2025.
+
+\bibitem{liu2026} N. Liu, X. Chen, R. Baraniuk, M. Sachan, and S. Sonkar, ``Misconception
+acquisition dynamics in large language models,'' arXiv:2604.00818, 2026.
+
+\bibitem{korthals2026} L. Korthals, E. Akrong, G. Geller, H. Rosenbusch,
+R. Grasman, and I. Visser, ``Towards reliable LLM grading
+through self-consistency and selective human review: Higher accuracy, less
+work,'' \emph{Machine Learning and Knowledge Extraction}, vol. 8, no. 3,
+art. 74, 2026, doi: 10.3390/make8030074.
+
+\bibitem{kiesler2023} N. Kiesler, D. Lohr, and H. Keuning, ``Exploring the potential of
+large language models to generate formative programming feedback,'' in
+\emph{Proc. IEEE Frontiers in Education Conf. (FIE)}, 2023, pp. 1--5,
+doi: 10.1109/FIE58773.2023.10343457.
+
+\bibitem{herklotz2025} M. Herklotz, N. Ippisch, and A.-C. Haensch, ``Can we trust LLMs as
+a tutor for our students? Evaluating the quality of LLM-generated feedback in
+statistics exams,'' arXiv:2511.04213, 2025.
+
+\bibitem{levonian2023} Z. Levonian, C. Li, W. Zhu, A. Gade, O. Henkel,
+M.-E. Postle, and W. Xing,
+``Retrieval-augmented generation to improve math question-answering:
+Trade-offs between groundedness and human preference,'' arXiv:2310.03184,
+2023.
+
+\bibitem{dinh2025} T. A. Dinh, P. N. Schumacher, and J. Niehues, ``From slides to chatbots:
+Enhancing large language models with university course materials,''
+arXiv:2510.22272, 2025.
+
+\end{thebibliography}
+
+\end{document}
