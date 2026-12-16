@@ -33,7 +33,7 @@
   The Critic did not pass its positive control
   ([docs/CRITIC_SPEC.md](docs/CRITIC_SPEC.md), section 9), so this is a result
   about this Critic prompt on this model.
-- **Tables.** [docs/REPORT_DRAFT.md](docs/REPORT_DRAFT.md), section 10.
+- **Report.** [docs/report/misconceptor_report.pdf](docs/report/misconceptor_report.pdf). The working tables behind it are in [docs/REPORT_DRAFT.md](docs/REPORT_DRAFT.md), section 10.
 
 ## Abstract
 
@@ -50,17 +50,25 @@ includes the taxonomy and few-shot examples.** We test this against an ablation
 ladder: a keyword baseline, a direct LLM, course-material RAG, single-pass
 taxonomy grounding, the critic loop, and a self-consistency baseline matched on
 token budget, so a win from extra compute is not mistaken for a win from the
-mechanism. Evaluation uses a small, human-annotated set: 63 answers to seven
-questions from the Mohler ASAG dataset, labeled by one rater so far. (The
-dataset first proposed, JorGPT, turned out to have no recursion or Big-O
-questions.) Neither dataset carries misconception labels. The plan is to
-report macro-F1 with bootstrap confidence intervals, plus a human-rated
-measure of whether cited evidence actually supports each diagnosis. A null
-result, where the critic loop does not beat the single-pass or
-self-consistency baselines, is a possible and reportable outcome.
+mechanism. Evaluation uses a small labeled set: 63 answers to seven questions
+from the Mohler ASAG dataset, labeled by one rater. (The dataset first
+proposed, JorGPT, turned out to have no recursion or Big-O questions.) Neither
+dataset carries misconception labels. We report macro-F1 with bootstrap
+confidence intervals and paired comparisons.
+
+**Result: the claim is not supported on this data.** The single-pass taxonomy
+prompt reaches a macro-F1 of 0.757. The critic loop reaches 0.763 (difference
++0.006, 95% interval 0.000 to 0.021) at 2.1 times the tokens per answer, the
+self-consistency baseline reaches 0.812, and the Critic failed the positive
+control written for it. Most of the gain over a direct LLM (0.388) comes from
+what is put into the prompt once: course material, then the taxonomy with
+examples. The planned second rater, the human rating of whether cited evidence
+supports each diagnosis, and the paraphrase check were not done; the report
+lists these as limitations.
 
 ## Documents
 
+- [docs/report/misconceptor_report.pdf](docs/report/misconceptor_report.pdf): the final report (IEEE conference format); LaTeX source beside it, built with `tectonic misconceptor_report.tex`
 - [docs/PROJECT_PROPOSAL.md](docs/PROJECT_PROPOSAL.md): proposal, with changes after feedback, metrics, data facts and the timeline checklist
 - [docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md): internal research plan (mechanism, baselines, controls)
 - [docs/LITERATURE_SURVEY.md](docs/LITERATURE_SURVEY.md): literature survey (five areas), with a Verification line per entry
@@ -69,6 +77,34 @@ self-consistency baselines, is a possible and reportable outcome.
 - [docs/REPORT_DRAFT.md](docs/REPORT_DRAFT.md): draft of the final report; section 10 holds the provisional result tables
 - [docs/AI_NOVELTY_AUDIT.md](docs/AI_NOVELTY_AUDIT.md): novelty & feasibility audit, with post-feedback addendum
 - [annotation/README.md](annotation/README.md) and [annotation/schema.md](annotation/schema.md): human annotation workflow and labeling rules (schema v0.3)
+
+## Reproducing the paper's results
+
+Every number in the final report comes from a run folder committed under
+`results/`. Each folder holds the predictions, a manifest with the settings
+and file hashes, and the scores. No model is needed to regenerate the tables.
+
+| Paper | Run folder under `results/` | Where the numbers are |
+|---|---|---|
+| Table II, Fig. 2: condition 0 | `0_keyword_20261122-042257` | `metrics.json` (`scores`), `manifest.json` (tokens and calls per row) |
+| Table II, Fig. 2: condition 1 | `1_gpt-oss-20b_20261122-042535` | same |
+| Table II, Fig. 2: condition 2 | `2_gpt-oss-20b_20261122-044046` | same |
+| Table II, Fig. 2: condition 3 | `3_gpt-oss-20b_20261122-045620` | same |
+| Table II, Fig. 2: condition 4 | `4_gpt-oss-20b_20261201-182939` | same |
+| Table II, Fig. 2: condition 4b | `4b_gpt-oss-20b_20261201-190556` | same |
+| Table III: paired comparisons | the six folders above | `evaluate.py --compare`, see below |
+| Table IV: per-class F1 | the six folders above | `metrics.json` (`scores.per_class`) |
+| Table V: positive control | `pc_gpt-oss-20b_20261201-175648` (`critic_v1`), `pc_gpt-oss-20b_20261201-182357` (`critic_v2`) | `summary.md` |
+
+To recompute a row of Table III, for example condition 4 minus condition 3:
+
+```bash
+python scripts/evaluate.py --run 4_gpt-oss-20b_20261201-182939 --gold annotation/gold_provisional.csv --compare 3_gpt-oss-20b_20261122-045620
+```
+
+The difference, its interval and the McNemar counts are written to the
+`comparison` field of that run's `metrics.json`. To run a condition again from
+scratch, see Setup below.
 
 ## Repository Structure
 
@@ -151,8 +187,24 @@ to rebuild the sheet (`scripts/build_pilot_sheet.py`).
 The Mohler `cleaned` split is Penn-Treebank tokenized, and its grading scale
 differs by exam; see the Data section of the proposal before using it.
 
-TODO(M1): record the exact download commands for both datasets. They are not
-written down anywhere in this repo.
+To download the raw files again (run from the repository root):
+
+```bash
+mkdir -p data/raw/mohler
+curl -L -o data/raw/mohler/cleaned-oe-00001.parquet https://huggingface.co/datasets/nkazi/MohlerASAG/resolve/main/data/cleaned-oe-00001.parquet
+curl -L -o data/raw/dataset_en.csv "https://zenodo.org/records/18981627/files/dataset_en.csv?download=1"
+curl -L -o data/raw/dataset_es.csv "https://zenodo.org/records/18981627/files/dataset_es.csv?download=1"
+```
+
+JorGPT is on Zenodo (version 3, doi:10.5281/zenodo.18981627; the article cites
+doi:10.5281/zenodo.18369061, which resolves to the same record), license
+CC-BY-4.0. The files used in this project have these checksums:
+
+| File | Checksum |
+|---|---|
+| `cleaned-oe-00001.parquet` | SHA-256 `f2aff37d7a3c6e6a7267afe0ab29ca4ebfbf90285b8eea77b08da9e1217376b0` |
+| `dataset_en.csv` | MD5 `196825ce723a632b1b117efc187b0147` |
+| `dataset_es.csv` | MD5 `aef84f2b9c91e65325da48aaa6ff2909` |
 
 ## Setup
 
